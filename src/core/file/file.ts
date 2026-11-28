@@ -9,7 +9,8 @@ export async function toBinaryUploadRequest(
         headers: {} as Record<string, string>,
     };
     if (filename) {
-        request.headers["Content-Disposition"] = `attachment; filename="${filename}"`;
+        const escaped = filename.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+        request.headers["Content-Disposition"] = `attachment; filename="${escaped}"`;
     }
     if (contentType) {
         request.headers["Content-Type"] = contentType;
