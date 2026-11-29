@@ -21,6 +21,9 @@ export const BasicAuth = {
         return `Basic ${token}`;
     },
     fromAuthorizationHeader: (header: string): BasicAuth => {
+        if (!BASIC_AUTH_HEADER_PREFIX.test(header)) {
+            throw new Error("Invalid basic auth");
+        }
         const credentials = header.replace(BASIC_AUTH_HEADER_PREFIX, "");
         const decoded = base64Decode(credentials);
         const [username, ...passwordParts] = decoded.split(":");
