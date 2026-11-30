@@ -128,7 +128,7 @@ await connection.waitForOpen();
 ```
 
 Disposal calls the existing `close()`. It does not wait for the close handshake to finish,
-and disposing a socket that never opened does nothing.
+and disposing a socket that never opened still fires your `close` handler once.
 
 The socket types in the SDK's declarations now reference `Symbol.dispose` and `Symbol.asyncDispose`,
 so your compiler needs those typings even if you never use `using`: `lib` of `esnext` or
