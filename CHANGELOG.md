@@ -5,7 +5,7 @@
 
 ### Bug Fixes
 
-* **fetch:** keep the query string of a relative client.fetch() path ([#603](https://github.com/deepgram/deepgram-js-sdk/issues/603)) ([e546043](https://github.com/deepgram/deepgram-js-sdk/commit/e546043afd29b6696b402c3b87855b22d259cf57))
+* **client.fetch():** A relative path keeps its query string and fragment. `client.fetch("/v1/x?limit=1")` was previously sent as `/v1/x%3Flimit=1`, because the URL join assigns the path through `URL.pathname`, which percent-encodes `?` and `#`. The query string and fragment are now split off the relative path before the join and appended afterwards, and any query string configured on the base URL is retained. Absolute URLs, and relative paths with no query or fragment, are unchanged. A `baseUrl` that itself carries a query string combined with a relative path that also has one still produces two `?`; merging the two is a possible follow-up. ([#603](https://github.com/deepgram/deepgram-js-sdk/issues/603)) ([e546043](https://github.com/deepgram/deepgram-js-sdk/commit/e546043afd29b6696b402c3b87855b22d259cf57))
 
 ## [5.20.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.19.0...v5.20.0) (2026-11-12)
 
