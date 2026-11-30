@@ -107,6 +107,20 @@ describe("Socket disposal", () => {
             expect(connection.socket.readyState).toBe(connection.socket.CLOSED);
         });
 
+        it("fires the close handler once when disposing a socket that never opened", async () => {
+            const connection = await create();
+            let closed = 0;
+            connection.on("close", () => {
+                closed++;
+            });
+
+            connection[Symbol.dispose]();
+            await connection[Symbol.asyncDispose]();
+
+            expect(closed).toBe(1);
+            expect(connection.socket.readyState).toBe(connection.socket.CLOSED);
+        });
+
         it("closes exactly once when disposed twice", async () => {
             const connection = await openConnection();
 

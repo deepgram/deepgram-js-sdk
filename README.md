@@ -134,7 +134,7 @@ The socket types in the SDK's declarations now reference `Symbol.dispose` and `S
 so your compiler needs those typings even if you never use `using`: `lib` of `esnext` or
 `esnext.disposable`, or `@types/node` 20+. This only matters with `skipLibCheck: false`;
 otherwise TypeScript reports `TS2550: Property 'dispose' does not exist on type 'SymbolConstructor'`.
-If you build your own mock typed as one of the `AsyncIterable*Socket` types, it now needs both
+If you build your own mock typed as the return value of `createConnection()`, it now needs both
 disposal methods too.
 
 #### File Transcription
