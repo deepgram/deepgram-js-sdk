@@ -16,6 +16,7 @@ describe("Socket disposal", () => {
     let wsServer: Server;
     let wsPort: number;
     let serverSawClose: Promise<void>;
+    let serverCloseCount = 0;
 
     beforeEach(async () => {
         const { WebSocketServer } = await import("ws");
@@ -27,8 +28,14 @@ describe("Socket disposal", () => {
                 resolve();
             });
         });
+        serverCloseCount = 0;
         serverSawClose = new Promise<void>((resolve) => {
-            wsServer.on("connection", (ws) => ws.on("close", () => resolve()));
+            wsServer.on("connection", (ws) =>
+                ws.on("close", () => {
+                    serverCloseCount++;
+                    resolve();
+                }),
+            );
         });
     });
 
@@ -47,54 +54,69 @@ describe("Socket disposal", () => {
             },
         });
 
-    const openConnection = async () => {
-        const connection = await makeClient().listen.v1.createConnection({ model: "nova-3" });
-        connection.connect();
-        await connection.waitForOpen();
-        return connection;
+    // Every wrapped socket has its own copy of the disposal methods, so each one is exercised.
+    const sockets = {
+        "listen.v1": () => makeClient().listen.v1.createConnection({ model: "nova-3" }),
+        "listen.v2": () => makeClient().listen.v2.createConnection({ model: "flux-general-en" }),
+        "speak.v1": () => makeClient().speak.v1.createConnection({ model: "aura-2-thalia-en" }),
+        "speak.v2": () => makeClient().speak.v2.createConnection({ model: "flux-alexis-en" }),
+        "agent.v1": () => makeClient().agent.v1.createConnection(),
     };
 
-    it("asyncDispose closes an open connection", async () => {
-        const connection = await openConnection();
-        expect(connection.socket.readyState).toBe(connection.socket.OPEN);
+    describe.each(Object.entries(sockets))("%s", (_name, create) => {
+        const openConnection = async () => {
+            const connection = await create();
+            connection.connect();
+            await connection.waitForOpen();
+            return connection;
+        };
 
-        await connection[Symbol.asyncDispose]();
+        it("asyncDispose closes an open connection", async () => {
+            const connection = await openConnection();
+            expect(connection.socket.readyState).toBe(connection.socket.OPEN);
 
-        await serverSawClose;
-        expect(connection.socket.readyState).toBe(connection.socket.CLOSED);
-    });
+            await connection[Symbol.asyncDispose]();
 
-    it("dispose closes an open connection", async () => {
-        const connection = await openConnection();
+            await serverSawClose;
+            expect(connection.socket.readyState).toBe(connection.socket.CLOSED);
+        });
 
-        connection[Symbol.dispose]();
+        it("dispose closes an open connection", async () => {
+            const connection = await openConnection();
 
-        await serverSawClose;
-        expect(connection.socket.readyState).toBe(connection.socket.CLOSED);
-    });
+            connection[Symbol.dispose]();
 
-    it("closes the connection when the owning scope throws", async () => {
-        const connection = await openConnection();
+            await serverSawClose;
+            expect(connection.socket.readyState).toBe(connection.socket.CLOSED);
+        });
 
-        await expect(
-            (async () => {
-                try {
-                    throw new Error("boom");
-                } finally {
-                    await connection[Symbol.asyncDispose]();
-                }
-            })(),
-        ).rejects.toThrow("boom");
+        it("closes the connection when the owning scope throws", async () => {
+            const connection = await openConnection();
 
-        await serverSawClose;
-        expect(connection.socket.readyState).toBe(connection.socket.CLOSED);
-    });
+            await expect(
+                (async () => {
+                    try {
+                        throw new Error("boom");
+                    } finally {
+                        await connection[Symbol.asyncDispose]();
+                    }
+                })(),
+            ).rejects.toThrow("boom");
 
-    it("is safe to dispose twice", async () => {
-        const connection = await openConnection();
+            await serverSawClose;
+            expect(connection.socket.readyState).toBe(connection.socket.CLOSED);
+        });
 
-        await connection[Symbol.asyncDispose]();
-        await expect(connection[Symbol.asyncDispose]()).resolves.toBeUndefined();
-        expect(() => connection[Symbol.dispose]()).not.toThrow();
+        it("closes exactly once when disposed twice", async () => {
+            const connection = await openConnection();
+
+            await connection[Symbol.asyncDispose]();
+            await expect(connection[Symbol.asyncDispose]()).resolves.toBeUndefined();
+            expect(() => connection[Symbol.dispose]()).not.toThrow();
+
+            await serverSawClose;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            expect(serverCloseCount).toBe(1);
+        });
     });
 });

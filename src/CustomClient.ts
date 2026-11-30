@@ -1585,8 +1585,9 @@ function resetSocketConnectionState(socket: ReconnectingWebSocket): void {
     }
 }
 
-// Node 18.0 to 18.17 and older browsers lack the standard disposal symbols, so the
-// `[Symbol.dispose]` methods below would otherwise be keyed on `undefined`.
+// Runs once when this module is imported, not per socket. Node 18.0 to 18.17 and older browsers
+// lack the standard disposal symbols, so the `[Symbol.dispose]` methods below would otherwise be
+// keyed on `undefined`.
 // Same fallback TypeScript's and core-js's `using` helpers use.
 const symbolCtor = Symbol as { dispose?: symbol; asyncDispose?: symbol };
 if (typeof symbolCtor.dispose !== "symbol") {
