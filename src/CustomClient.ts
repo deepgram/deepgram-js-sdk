@@ -300,16 +300,36 @@ export type SpeakV1SocketMessage = SpeakV1Socket.Response | Blob;
 export type SpeakV2SocketMessage = SpeakV2Socket.Response | Blob;
 
 /**
+ * Streaming sockets implement TC39 explicit resource management, so
+ * `await using socket = await client.listen.v1.createConnection(...)` closes the connection when
+ * the scope exits, including when it throws. Disposal calls the existing `close()`.
+ */
+export interface DisposableStreamingSocket {
+    [Symbol.dispose](): void;
+    [Symbol.asyncDispose](): Promise<void>;
+}
+
+/**
  * The streaming sockets, with async iteration. Consuming a connection with `for await`
  * is equivalent to `on("message", ...)`: iteration ends when the socket closes, throws
  * if it errors, and `break` closes the connection. Both styles can be used on the same
  * socket, and messages that arrive between iterations are buffered rather than dropped.
  */
-export type AsyncIterableAgentV1Socket = AgentV1Socket & AsyncIterable<AgentV1SocketMessage>;
-export type AsyncIterableListenV1Socket = ListenV1Socket & AsyncIterable<ListenV1SocketMessage>;
-export type AsyncIterableListenV2Socket = ListenV2Socket & AsyncIterable<ListenV2SocketMessage>;
-export type AsyncIterableSpeakV1Socket = SpeakV1Socket & AsyncIterable<SpeakV1SocketMessage>;
-export type AsyncIterableSpeakV2Socket = SpeakV2Socket & AsyncIterable<SpeakV2SocketMessage>;
+export type AsyncIterableAgentV1Socket = AgentV1Socket &
+    AsyncIterable<AgentV1SocketMessage> &
+    DisposableStreamingSocket;
+export type AsyncIterableListenV1Socket = ListenV1Socket &
+    AsyncIterable<ListenV1SocketMessage> &
+    DisposableStreamingSocket;
+export type AsyncIterableListenV2Socket = ListenV2Socket &
+    AsyncIterable<ListenV2SocketMessage> &
+    DisposableStreamingSocket;
+export type AsyncIterableSpeakV1Socket = SpeakV1Socket &
+    AsyncIterable<SpeakV1SocketMessage> &
+    DisposableStreamingSocket;
+export type AsyncIterableSpeakV2Socket = SpeakV2Socket &
+    AsyncIterable<SpeakV2SocketMessage> &
+    DisposableStreamingSocket;
 
 export interface AgentV1ClientWithWebSocket extends AgentV1Client {
     connect(args?: AgentV1ConnectionArgs): Promise<AsyncIterableAgentV1Socket>;
@@ -1563,6 +1583,17 @@ function resetSocketConnectionState(socket: ReconnectingWebSocket): void {
         (socket as any)._connectLock = false;
         (socket as any)._shouldReconnect = true;
     }
+}
+
+// Node 18.0 to 18.17 and older browsers lack the standard disposal symbols, so the
+// `[Symbol.dispose]` methods below would otherwise be keyed on `undefined`.
+// Same fallback TypeScript's and core-js's `using` helpers use.
+const symbolCtor = Symbol as { dispose?: symbol; asyncDispose?: symbol };
+if (typeof symbolCtor.dispose !== "symbol") {
+    Object.defineProperty(Symbol, "dispose", { value: Symbol.for("Symbol.dispose") });
+}
+if (typeof symbolCtor.asyncDispose !== "symbol") {
+    Object.defineProperty(Symbol, "asyncDispose", { value: Symbol.for("Symbol.asyncDispose") });
 }
 
 /**

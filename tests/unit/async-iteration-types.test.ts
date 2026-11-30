@@ -56,4 +56,15 @@ describe("Socket async iteration types", () => {
         };
         expect(typeof _check).toBe("function");
     });
+
+    it("exposes disposal so `await using` compiles on every streaming socket", () => {
+        const _check = async () => {
+            await using _listenV1 = await client.listen.v1.createConnection({ model: "nova-3" });
+            await using _listenV2 = await client.listen.v2.createConnection({ model: "flux-general-en" });
+            await using _speakV1 = await client.speak.v1.createConnection({ model: "aura-2-thalia-en" });
+            await using _speakV2 = await client.speak.v2.createConnection({ model: "flux-alexis-en" });
+            await using _agent = await client.agent.v1.createConnection();
+        };
+        expect(typeof _check).toBe("function");
+    });
 });
