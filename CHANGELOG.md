@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.21.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.20.1...v5.21.0) (2026-11-30)
+
+
+### Features
+
+* **auth:** When no API key is set and the request targets a server that is not a Deepgram host, the missing-key error now ends with a hint to pass `auth: false` when initializing the client, for self-hosted or local Deepgram servers that do not require authentication. Calls to Deepgram hosts (`deepgram.com` and `*.deepgram.com`, or no `baseUrl`) see the original message unchanged. There is no new public API and no change to what succeeds or fails. REST requests, including `client.fetch()`, classify the error against the resolved URL they target; streaming connections classify the configured WebSocket target. `http://` and `https://` base URLs are also normalized to `ws://` and `wss://` before a streaming connection opens, including the URL passed to a custom `transportFactory`, so a single `baseUrl` works for REST and streaming. ([#600](https://github.com/deepgram/deepgram-js-sdk/issues/600)) ([401b22b](https://github.com/deepgram/deepgram-js-sdk/commit/401b22bd0b32d22b18c0a05245e9a76214bcd86c))
+
 ## [5.20.1](https://github.com/deepgram/deepgram-js-sdk/compare/v5.20.0...v5.20.1) (2026-11-24)
 
 
