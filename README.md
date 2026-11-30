@@ -116,18 +116,20 @@ an overflow throws and closes the connection rather than retaining unbounded aud
 This works on `listen.v1`, `listen.v2`, `agent.v1`, `speak.v1` and `speak.v2`; on the sockets
 that carry audio, binary frames are delivered as a `Blob`.
 
-Streaming sockets also support TypeScript 5.2+ `using` and `await using`, which close the
-connection when the scope exits, including when it throws:
+Streaming sockets also support `using` and `await using` (TypeScript 5.2+, with the
+`esnext.disposable` lib available), which start closing the connection when the scope exits,
+including when it throws:
 
 ```typescript
 await using connection = await client.listen.v1.createConnection({ model: "nova-3" });
 
 connection.connect();
 await connection.waitForOpen();
-// The connection is closed when this scope exits.
+// The connection starts closing when this scope exits.
 ```
 
-Disposal calls the existing `close()`; it does not wait for the close handshake to finish.
+Disposal calls the existing `close()`. It does not wait for the close handshake to finish,
+and disposing a socket that never opened does nothing.
 
 #### File Transcription
 

@@ -1590,10 +1590,18 @@ function resetSocketConnectionState(socket: ReconnectingWebSocket): void {
 // Same fallback TypeScript's and core-js's `using` helpers use.
 const symbolCtor = Symbol as { dispose?: symbol; asyncDispose?: symbol };
 if (typeof symbolCtor.dispose !== "symbol") {
-    Object.defineProperty(Symbol, "dispose", { value: Symbol.for("Symbol.dispose") });
+    Object.defineProperty(Symbol, "dispose", {
+        value: Symbol.for("Symbol.dispose"),
+        configurable: true,
+        writable: true,
+    });
 }
 if (typeof symbolCtor.asyncDispose !== "symbol") {
-    Object.defineProperty(Symbol, "asyncDispose", { value: Symbol.for("Symbol.asyncDispose") });
+    Object.defineProperty(Symbol, "asyncDispose", {
+        value: Symbol.for("Symbol.asyncDispose"),
+        configurable: true,
+        writable: true,
+    });
 }
 
 /**
