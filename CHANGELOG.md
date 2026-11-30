@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.21.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.20.1...v5.21.0) (2026-11-30)
+
+
+### Features
+
+* **auth:** suggest auth: false when no key is set for a self-hosted server ([#600](https://github.com/deepgram/deepgram-js-sdk/issues/600)) ([401b22b](https://github.com/deepgram/deepgram-js-sdk/commit/401b22bd0b32d22b18c0a05245e9a76214bcd86c))
+
 ## [5.20.1](https://github.com/deepgram/deepgram-js-sdk/compare/v5.20.0...v5.20.1) (2026-11-24)
 
 
