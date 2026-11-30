@@ -300,16 +300,36 @@ export type SpeakV1SocketMessage = SpeakV1Socket.Response | Blob;
 export type SpeakV2SocketMessage = SpeakV2Socket.Response | Blob;
 
 /**
+ * Streaming sockets implement TC39 explicit resource management, so
+ * `await using socket = await client.listen.v1.createConnection(...)` closes the connection when
+ * the scope exits, including when it throws. Disposal calls the existing `close()`.
+ */
+export interface DisposableStreamingSocket {
+    [Symbol.dispose](): void;
+    [Symbol.asyncDispose](): Promise<void>;
+}
+
+/**
  * The streaming sockets, with async iteration. Consuming a connection with `for await`
  * is equivalent to `on("message", ...)`: iteration ends when the socket closes, throws
  * if it errors, and `break` closes the connection. Both styles can be used on the same
  * socket, and messages that arrive between iterations are buffered rather than dropped.
  */
-export type AsyncIterableAgentV1Socket = AgentV1Socket & AsyncIterable<AgentV1SocketMessage>;
-export type AsyncIterableListenV1Socket = ListenV1Socket & AsyncIterable<ListenV1SocketMessage>;
-export type AsyncIterableListenV2Socket = ListenV2Socket & AsyncIterable<ListenV2SocketMessage>;
-export type AsyncIterableSpeakV1Socket = SpeakV1Socket & AsyncIterable<SpeakV1SocketMessage>;
-export type AsyncIterableSpeakV2Socket = SpeakV2Socket & AsyncIterable<SpeakV2SocketMessage>;
+export type AsyncIterableAgentV1Socket = AgentV1Socket &
+    AsyncIterable<AgentV1SocketMessage> &
+    DisposableStreamingSocket;
+export type AsyncIterableListenV1Socket = ListenV1Socket &
+    AsyncIterable<ListenV1SocketMessage> &
+    DisposableStreamingSocket;
+export type AsyncIterableListenV2Socket = ListenV2Socket &
+    AsyncIterable<ListenV2SocketMessage> &
+    DisposableStreamingSocket;
+export type AsyncIterableSpeakV1Socket = SpeakV1Socket &
+    AsyncIterable<SpeakV1SocketMessage> &
+    DisposableStreamingSocket;
+export type AsyncIterableSpeakV2Socket = SpeakV2Socket &
+    AsyncIterable<SpeakV2SocketMessage> &
+    DisposableStreamingSocket;
 
 export interface AgentV1ClientWithWebSocket extends AgentV1Client {
     connect(args?: AgentV1ConnectionArgs): Promise<AsyncIterableAgentV1Socket>;
@@ -1565,6 +1585,26 @@ function resetSocketConnectionState(socket: ReconnectingWebSocket): void {
     }
 }
 
+// Runs once when this module is imported, not per socket. Node 18.0 to 18.17 and older browsers
+// lack the standard disposal symbols, so the `[Symbol.dispose]` methods below would otherwise be
+// keyed on `undefined`.
+// Same fallback TypeScript's and core-js's `using` helpers use.
+const symbolCtor = Symbol as { dispose?: symbol; asyncDispose?: symbol };
+if (typeof symbolCtor.dispose !== "symbol") {
+    Object.defineProperty(Symbol, "dispose", {
+        value: Symbol.for("Symbol.dispose"),
+        configurable: true,
+        writable: true,
+    });
+}
+if (typeof symbolCtor.asyncDispose !== "symbol") {
+    Object.defineProperty(Symbol, "asyncDispose", {
+        value: Symbol.for("Symbol.asyncDispose"),
+        configurable: true,
+        writable: true,
+    });
+}
+
 /**
  * Idempotency guard for the wrapped sockets' close().
  *
@@ -1796,6 +1836,15 @@ class WrappedAgentV1Socket extends AgentV1Socket {
         closeOnce(this, () => super.close());
     }
 
+    public [Symbol.dispose](): void {
+        this.close();
+    }
+
+    public [Symbol.asyncDispose](): Promise<void> {
+        this.close();
+        return Promise.resolve();
+    }
+
     public connect(): WrappedAgentV1Socket {
         // Arm the close() idempotency guard so a reconnected socket can close again.
         armCloseGuard(this);
@@ -1909,6 +1958,15 @@ class WrappedListenV1Socket extends ListenV1Socket {
         // Guard against the generated close() re-entering through its synchronous
         // handleClose() → user `close` handler → close() cycle (stack overflow).
         closeOnce(this, () => super.close());
+    }
+
+    public [Symbol.dispose](): void {
+        this.close();
+    }
+
+    public [Symbol.asyncDispose](): Promise<void> {
+        this.close();
+        return Promise.resolve();
     }
 
     public connect(): WrappedListenV1Socket {
@@ -2036,6 +2094,15 @@ class WrappedListenV2Socket extends ListenV2Socket {
         // Guard against the generated close() re-entering through its synchronous
         // handleClose() → user `close` handler → close() cycle (stack overflow).
         closeOnce(this, () => super.close());
+    }
+
+    public [Symbol.dispose](): void {
+        this.close();
+    }
+
+    public [Symbol.asyncDispose](): Promise<void> {
+        this.close();
+        return Promise.resolve();
     }
 
     public sendCloseStream(message: Parameters<ListenV2Socket["sendCloseStream"]>[0]): void {
@@ -2194,6 +2261,15 @@ class WrappedSpeakV1Socket extends SpeakV1Socket {
         closeOnce(this, () => super.close());
     }
 
+    public [Symbol.dispose](): void {
+        this.close();
+    }
+
+    public [Symbol.asyncDispose](): Promise<void> {
+        this.close();
+        return Promise.resolve();
+    }
+
     public connect(): WrappedSpeakV1Socket {
         // Arm the close() idempotency guard so a reconnected socket can close again.
         armCloseGuard(this);
@@ -2308,6 +2384,15 @@ class WrappedSpeakV2Socket extends SpeakV2Socket {
         // Guard against the generated close() re-entering through its synchronous
         // handleClose() → user `close` handler → close() cycle (stack overflow).
         closeOnce(this, () => super.close());
+    }
+
+    public [Symbol.dispose](): void {
+        this.close();
+    }
+
+    public [Symbol.asyncDispose](): Promise<void> {
+        this.close();
+        return Promise.resolve();
     }
 
     public connect(): WrappedSpeakV2Socket {
