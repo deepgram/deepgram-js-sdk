@@ -84,3 +84,15 @@ describe("stream-like uploads", () => {
         expect(part.contentType).toBeUndefined();
     });
 });
+
+describe("Content-Disposition filename escaping", () => {
+    it("escapes quotes and backslashes in a filename", async () => {
+        const request = await toBinaryUploadRequest({
+            data: Buffer.from("audio"),
+            filename: 'take "1"\\take.wav',
+        });
+        expect(request.headers?.["Content-Disposition"]).toBe(
+            'attachment; filename="take \\"1\\"\\\\take.wav"',
+        );
+    });
+});
