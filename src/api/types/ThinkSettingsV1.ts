@@ -4,7 +4,7 @@ import type * as Deepgram from "../index.js";
 
 export interface ThinkSettingsV1 {
     provider: Deepgram.ThinkSettingsV1Provider;
-    /** Optional for non-Deepgram LLM providers. When present, must include url field and headers object */
+    /** Omit for deepgram: a deepgram provider with an endpoint is rejected with INVALID_SETTINGS. Optional for open_ai, anthropic, google, groq, and nvidia, where Deepgram provides managed LLMs. Required for aws_bedrock. When present, must include url; headers is optional */
     endpoint?: ThinkSettingsV1.Endpoint | undefined;
     functions?: ThinkSettingsV1.Functions.Item[] | undefined;
     prompt?: string | undefined;
@@ -14,7 +14,7 @@ export interface ThinkSettingsV1 {
 
 export namespace ThinkSettingsV1 {
     /**
-     * Optional for non-Deepgram LLM providers. When present, must include url field and headers object
+     * Omit for deepgram: a deepgram provider with an endpoint is rejected with INVALID_SETTINGS. Optional for open_ai, anthropic, google, groq, and nvidia, where Deepgram provides managed LLMs. Required for aws_bedrock. When present, must include url; headers is optional
      */
     export interface Endpoint {
         /** Custom LLM endpoint URL */
