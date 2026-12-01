@@ -113,12 +113,26 @@ describe("2026-12-01 regen: nvidia think provider", () => {
     it("keeps every previous provider arm assignable (union grew, nothing narrowed)", () => {
         const providers: Deepgram.ThinkSettingsV1Provider[] = [
             { type: "open_ai", model: "gpt-4o-mini" },
+            {
+                type: "aws_bedrock",
+                model: "anthropic/claude-3-5-sonnet",
+                credentials: { type: "iam", region: "us-east-1", access_key_id: "k", secret_access_key: "s" },
+            },
+            { type: "deepgram", model: "deepgram-think" },
             { type: "anthropic", model: "claude-3-5-haiku-latest" },
             { type: "google", model: "gemini-2.0-flash" },
             { type: "groq", model: "openai/gpt-oss-20b" },
             { type: "nvidia", model: "nvidia/nemotron-3.5-lightning-30b-a3b" },
         ];
-        expect(providers.map((p) => p.type)).toEqual(["open_ai", "anthropic", "google", "groq", "nvidia"]);
+        expect(providers.map((p) => p.type)).toEqual([
+            "open_ai",
+            "aws_bedrock",
+            "deepgram",
+            "anthropic",
+            "google",
+            "groq",
+            "nvidia",
+        ]);
     });
 });
 
@@ -181,11 +195,15 @@ describe("2026-12-01 regen: keys.create stays source and wire compatible", () =>
 
         expect(calls).toHaveLength(1);
         expect(calls[0].method).toBe("POST");
-        expect(calls[0].body === undefined || calls[0].body === "{}" || calls[0].body === "null").toBe(true);
+        expect(calls[0].body).toBeUndefined();
     });
 
     it("keeps the legacy request type names and the new typed interface both usable", async () => {
         const { client, calls } = capturingClient();
+        // The legacy name must stay as wide as 5.21.0 (`unknown`): narrowing it to the typed
+        // interface would break callers passing any other shape. This line stops compiling if it narrows.
+        const anyShape: CreateKeyV1Request = 42;
+        expect(anyShape).toBe(42);
         const legacy: CreateKeyV1Request = { comment: "legacy", scopes: ["admin"] };
         const legacyOne: CreateKeyV1RequestOne = legacy;
         const viaNamespace: Deepgram.CreateKeyV1Request = legacyOne;
