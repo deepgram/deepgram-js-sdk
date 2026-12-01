@@ -44,6 +44,7 @@ tests/unit/multiple-keyterms.test.ts
 tests/unit/nodejs-version-compatibility.test.ts
 tests/unit/passthrough-auth.test.ts
 tests/unit/passthrough-query.test.ts
+tests/unit/regen-2026-12-01.test.ts
 tests/unit/regen-constraints.test.ts
 tests/unit/request-body.test.ts
 tests/unit/rest-clients.test.ts
