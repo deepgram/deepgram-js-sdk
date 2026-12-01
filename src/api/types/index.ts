@@ -7,6 +7,7 @@ export * from "./AwsPollySpeakProvider.js";
 export * from "./BillingBreakdownV1Response.js";
 export * from "./Cartesia.js";
 export * from "./CreateAgentConfigurationV1Response.js";
+export * from "./CreateKeyV1Request.js";
 export * from "./CreateKeyV1Response.js";
 export * from "./CreateProjectDistributionCredentialsV1Response.js";
 export * from "./CreateProjectInviteV1Response.js";

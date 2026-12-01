@@ -116,7 +116,7 @@ export class KeysClient {
      * Creates a new API key with specified settings for the project
      *
      * @param {string} project_id - The unique identifier of the project
-     * @param {Deepgram.manage.v1.projects.CreateKeyV1Request} request
+     * @param {Deepgram.CreateKeyV1Request} [request]
      * @param {KeysClient.RequestOptions} requestOptions - Request-specific configuration.
      *
      * @throws {@link Deepgram.BadRequestError}
@@ -124,14 +124,13 @@ export class KeysClient {
      * @throws {@link errors.DeepgramTimeoutError}
      *
      * @example
-     *     await client.manage.v1.projects.keys.create("123456-7890-1234-5678-901234", {
-     *         comment: "A comment",
-     *         scopes: ["admin"]
+     *     await client.manage.v1.projects.keys.create("project_id", {
+     *         "key": "value"
      *     })
      */
     public create(
         project_id: string,
-        request: Deepgram.manage.v1.projects.CreateKeyV1Request,
+        request?: Deepgram.CreateKeyV1Request,
         requestOptions?: KeysClient.RequestOptions,
     ): core.HttpResponsePromise<Deepgram.CreateKeyV1Response> {
         return core.HttpResponsePromise.fromPromise(this.__create(project_id, request, requestOptions));
@@ -139,7 +138,7 @@ export class KeysClient {
 
     private async __create(
         project_id: string,
-        request: Deepgram.manage.v1.projects.CreateKeyV1Request,
+        request?: Deepgram.CreateKeyV1Request,
         requestOptions?: KeysClient.RequestOptions,
     ): Promise<core.WithRawResponse<Deepgram.CreateKeyV1Response>> {
         const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
