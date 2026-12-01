@@ -125,7 +125,8 @@ export class KeysClient {
      *
      * @example
      *     await client.manage.v1.projects.keys.create("project_id", {
-     *         "key": "value"
+     *         comment: "A comment",
+     *         scopes: ["admin"]
      *     })
      */
     public create(
