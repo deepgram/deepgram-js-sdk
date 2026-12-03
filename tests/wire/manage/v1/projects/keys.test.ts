@@ -86,27 +86,28 @@ describe("KeysClient", () => {
                 agentRest: server.baseUrl,
             },
         });
-        const rawRequestBody = { key: "value" };
+        const rawRequestBody = { comment: "A comment", scopes: ["admin"] };
         const rawResponseBody = {
-            api_key_id: "api_key_id",
-            key: "key",
-            comment: "comment",
-            scopes: ["scopes", "scopes"],
-            tags: ["tags", "tags"],
-            expiration_date: "2024-01-15T09:30:00Z",
+            api_key_id: "1234567890abcdef1234567890abcdef",
+            key: "1234567890abcdef1234567890abcdef",
+            comment: "a comment",
+            scopes: ["member"],
+            tags: ["tag-1"],
+            expiration_date: "2024-05-01T00:00:00Z",
         };
 
         server
             .mockEndpoint()
-            .post("/v1/projects/project_id/keys")
+            .post("/v1/projects/123456-7890-1234-5678-901234/keys")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
             .jsonBody(rawResponseBody)
             .build();
 
-        const response = await client.manage.v1.projects.keys.create("project_id", {
-            key: "value",
+        const response = await client.manage.v1.projects.keys.create("123456-7890-1234-5678-901234", {
+            comment: "A comment",
+            scopes: ["admin"],
         });
         expect(response).toEqual(rawResponseBody);
     });
@@ -123,7 +124,7 @@ describe("KeysClient", () => {
                 agentRest: server.baseUrl,
             },
         });
-        const rawRequestBody = { key: "value" };
+        const rawRequestBody = { comment: "comment", scopes: ["scopes", "scopes"] };
         const rawResponseBody = { key: "value" };
 
         server
@@ -137,7 +138,8 @@ describe("KeysClient", () => {
 
         await expect(async () => {
             return await client.manage.v1.projects.keys.create("project_id", {
-                key: "value",
+                comment: "comment",
+                scopes: ["scopes", "scopes"],
             });
         }).rejects.toThrow(Deepgram.BadRequestError);
     });

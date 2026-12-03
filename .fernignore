@@ -44,6 +44,7 @@ tests/unit/multiple-keyterms.test.ts
 tests/unit/nodejs-version-compatibility.test.ts
 tests/unit/passthrough-auth.test.ts
 tests/unit/passthrough-query.test.ts
+tests/unit/regen-2026-12-01.test.ts
 tests/unit/regen-constraints.test.ts
 tests/unit/request-body.test.ts
 tests/unit/rest-clients.test.ts
@@ -107,6 +108,13 @@ src/api/resources/manage/resources/v1/resources/projects/resources/keys/client/C
 # CreateKeyV1RequestOne alias alongside CreateKeyV1Request. Swap to .bak before
 # regen.
 src/api/types/CreateKeyV1Request.ts
+
+# src/api/types/index.ts: the 2026-12-01 regen turned CreateKeyV1Request into a typed
+# request interface under manage.v1.projects and dropped the top-level
+# `export * from "./CreateKeyV1Request.js"`. Re-add the barrel export so the retained
+# Deepgram.CreateKeyV1Request / CreateKeyV1RequestOne aliases keep resolving. Swap to
+# .bak before regen.
+src/api/types/index.ts
 
 # src/api/resources/agent/resources/v1/types/AgentV1Custom{To,From}ThinkProvider.ts:
 # the AsyncAPI requires `content` on both custom Think message directions, but

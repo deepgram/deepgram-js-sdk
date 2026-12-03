@@ -3,6 +3,6 @@
 export interface AgentV1UpdatePrompt {
     /** Message type identifier for prompt update request */
     type: "UpdatePrompt";
-    /** The new system prompt to be used by the agent */
+    /** Text appended to the current system prompt */
     prompt: string;
 }

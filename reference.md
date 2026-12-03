@@ -813,8 +813,9 @@ Creates a new API key with specified settings for the project
 <dd>
 
 ```typescript
-await client.manage.v1.projects.keys.create("project_id", {
-    "key": "value"
+await client.manage.v1.projects.keys.create("123456-7890-1234-5678-901234", {
+    comment: "A comment",
+    scopes: ["admin"]
 });
 
 ```
@@ -839,7 +840,7 @@ await client.manage.v1.projects.keys.create("project_id", {
 <dl>
 <dd>
 
-**request:** `Deepgram.CreateKeyV1Request` 
+**request:** `Deepgram.CreateKeyV1Request` (accepts any body in v5; for compile-time checking, type your body as `Deepgram.manage.v1.projects.CreateKeyV1Request`) 
     
 </dd>
 </dl>

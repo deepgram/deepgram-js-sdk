@@ -108,6 +108,7 @@ export * from "./ListProjectMembersV1Response.js";
 export * from "./ListProjectPurchasesV1Response.js";
 export * from "./ListProjectRequestsV1Response.js";
 export * from "./ListProjectsV1Response.js";
+export * from "./Nvidia.js";
 export * from "./OpenAiSpeakProvider.js";
 export * from "./OpenAiThinkProvider.js";
 export * from "./ProjectRequestResponse.js";

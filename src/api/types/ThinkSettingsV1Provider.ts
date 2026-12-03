@@ -8,6 +8,7 @@ export type ThinkSettingsV1Provider =
     | Deepgram.ThinkSettingsV1Provider.Anthropic
     | Deepgram.ThinkSettingsV1Provider.Google
     | Deepgram.ThinkSettingsV1Provider.Groq
+    | Deepgram.ThinkSettingsV1Provider.Nvidia
     | Deepgram.ThinkSettingsV1Provider.Deepgram;
 
 export namespace ThinkSettingsV1Provider {
@@ -29,6 +30,10 @@ export namespace ThinkSettingsV1Provider {
 
     export interface Groq extends Deepgram.Groq {
         type: "groq";
+    }
+
+    export interface Nvidia extends Deepgram.Nvidia {
+        type: "nvidia";
     }
 
     export interface Deepgram extends Deepgram.DeepgramThinkProvider {
