@@ -204,11 +204,12 @@ The `.bak` files are our manually-patched versions (protected by `.fernignore`).
 
 1. **Diff each `.bak` file against the new generated version** to understand what changed and whether our patches are still needed.
 2. **Re-apply any patches** that are still necessary to the newly generated files.
-3. **In `.fernignore`, replace each `.bak` path back to the original path** for any files that still need manual patches.
-4. **Remove `.fernignore` entries entirely** for any files where the generator now produces correct output (patches no longer needed).
-5. **Delete all `.bak` files** once review is complete.
-6. **Run checks** (`make build && make test && make lint`) to verify.
-7. **Commit** as `chore: re-apply manual patches after regen` and push.
+3. **Re-apply the `reference.md` text patch.** `reference.md` is regenerated, not frozen, so it has no `.bak` to diff. Restore the `manage.v1.projects.keys.create` request-type wording described in the overview above.
+4. **In `.fernignore`, replace each `.bak` path back to the original path** for any files that still need manual patches.
+5. **Remove `.fernignore` entries entirely** for any files where the generator now produces correct output (patches no longer needed).
+6. **Delete all `.bak` files** once review is complete.
+7. **Run checks** (`make build && make test && make lint`) to verify.
+8. **Commit** as `chore: re-apply manual patches after regen` and push.
 
 ### Maintainer Notes
 
