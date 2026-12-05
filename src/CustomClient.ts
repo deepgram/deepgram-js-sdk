@@ -1431,11 +1431,13 @@ function installAsyncIteration(socket: object): void {
             _retryCount?: number;
             _options?: { maxRetries?: number };
         };
+        // `_retryCount` is bumped before the attempt starts, so the last allowed retry runs with
+        // `_retryCount === maxRetries`.
         const maxRetries = reconnectState._options?.maxRetries ?? Infinity;
         return (
             reconnectState._connectLock === true &&
             reconnectState._shouldReconnect === true &&
-            (reconnectState._retryCount ?? maxRetries) < maxRetries
+            (reconnectState._retryCount ?? Infinity) <= maxRetries
         );
     };
 

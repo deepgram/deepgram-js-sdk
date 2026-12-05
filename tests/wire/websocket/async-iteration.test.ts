@@ -307,6 +307,52 @@ describe("Socket async iteration", () => {
         ).toBe("after");
     });
 
+    it("keeps iterating through the final allowed reconnect attempt", async () => {
+        let connectionCount = 0;
+        wsServer.on("connection", (ws) => {
+            ws.once("message", () => {
+                connectionCount++;
+                ws.send(JSON.stringify(results(connectionCount === 1 ? "before" : "after", true)));
+                setTimeout(() => ws.close(connectionCount === 1 ? 1011 : 1000), 10);
+            });
+        });
+
+        const socket = await makeClient().listen.v1.createConnection({
+            model: "nova-3",
+            reconnectAttempts: 1,
+        });
+        openSockets.push(socket);
+        const socketInternals = socket.socket as unknown as {
+            _options: { minReconnectionDelay: number };
+        };
+        socketInternals._options.minReconnectionDelay = 0;
+        let openCount = 0;
+        const reconnected = new Promise<void>((resolve) => {
+            socket.on("open", () => {
+                openCount += 1;
+                if (openCount === 2) {
+                    resolve();
+                }
+            });
+        });
+        socket.connect();
+        await socket.waitForOpen();
+
+        const iterator = socket[Symbol.asyncIterator]();
+        socket.sendKeepAlive({ type: "KeepAlive" });
+        const first = await iterator.next();
+        const second = iterator.next();
+
+        await reconnected;
+        socket.sendKeepAlive({ type: "KeepAlive" });
+
+        const transcript = (result: IteratorResult<unknown>) =>
+            (result.value as { channel: { alternatives: Array<{ transcript: string }> } }).channel.alternatives[0]
+                .transcript;
+        expect(transcript(first)).toBe("before");
+        expect(transcript(await second)).toBe("after");
+    });
+
     it("ends iteration when recoverable retries are exhausted", async () => {
         wsServer.on("connection", (ws) => {
             ws.once("message", () => {
