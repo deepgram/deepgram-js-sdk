@@ -336,6 +336,28 @@ describe("2026-07-09 regen constraints", () => {
             expect([speakModel, audioModel]).toEqual(["aura-2-perseo-it", "aura-2-perseo-it"]);
         });
 
+        it("keeps the seven Voice Agent input encodings the 2026-12-08 regen dropped", () => {
+            // The generator narrowed Audio.Input.Encoding to four values (the server rejects the
+            // rest). Named members are a compile break for existing callers, so Settings.ts keeps
+            // them as @deprecated through v5.
+            const enc = Deepgram.agent.AgentV1Settings.Audio.Input.Encoding;
+            expect([enc.Flac, enc.AmrNb, enc.AmrWb, enc.Opus, enc.OggOpus, enc.Speex, enc.G729]).toEqual([
+                "flac",
+                "amr-nb",
+                "amr-wb",
+                "opus",
+                "ogg-opus",
+                "speex",
+                "g729",
+            ]);
+            expect([enc.Linear16, enc.Linear32, enc.Alaw, enc.Mulaw]).toEqual([
+                "linear16",
+                "linear32",
+                "alaw",
+                "mulaw",
+            ]);
+        });
+
         it("keeps the deprecated flux-renee-en voice constant", () => {
             // The GA catalog cutover (deepgram-docs #1096) dropped this one voice from the
             // spec while the service kept serving it. Fern emits named members, so losing
