@@ -18,7 +18,7 @@ describe("ModelsClient", () => {
             },
         });
 
-        const rawResponseBody = { models: [{ id: "gpt-5", name: "GPT-5", provider: "open_ai" }] };
+        const rawResponseBody = { models: [{ provider: "open_ai", id: "gpt-5", name: "GPT-5" }] };
 
         server
             .mockEndpoint()
