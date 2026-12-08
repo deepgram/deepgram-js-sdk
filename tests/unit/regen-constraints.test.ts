@@ -358,6 +358,41 @@ describe("2026-07-09 regen constraints", () => {
             ]);
         });
 
+        it("keeps the nested AgentThinkModelsV1Response.Models.Item alias and narrows every provider", () => {
+            // The 2026-12-08 regen replaced the nested Models.Item namespace with the top-level
+            // AgentThinkModelsV1ResponseModelsItem union. The nested paths stay as aliases.
+            type Item = Deepgram.AgentThinkModelsV1Response.Models.Item;
+            type Same = Deepgram.AgentThinkModelsV1ResponseModelsItem extends Item
+                ? Item extends Deepgram.AgentThinkModelsV1ResponseModelsItem
+                    ? true
+                    : false
+                : false;
+            const same: Same = true;
+            const models: Deepgram.AgentThinkModelsV1Response.Models = [
+                { provider: "open_ai", id: "gpt-5", name: "GPT-5" },
+                { provider: "anthropic", id: "claude-3-5-haiku-latest", name: "Haiku" },
+                { provider: "google", id: "gemini-2.5-flash", name: "Gemini" },
+                { provider: "groq", id: "openai/gpt-oss-20b", name: "Groq" },
+                { provider: "aws_bedrock", id: "custom", name: "Bedrock" },
+                { provider: "nvidia", id: "nvidia-model", name: "Nvidia" },
+                { provider: "deepgram", id: "dg-model", name: "Deepgram" },
+            ] as Deepgram.AgentThinkModelsV1Response.Models;
+            const seen = models.map((m: Item) => {
+                switch (m.provider) {
+                    case "open_ai":
+                    case "anthropic":
+                    case "google":
+                    case "groq":
+                    case "aws_bedrock":
+                    case "nvidia":
+                    case "deepgram":
+                        return m.provider;
+                }
+            });
+            expect(same).toBe(true);
+            expect(seen).toEqual(["open_ai", "anthropic", "google", "groq", "aws_bedrock", "nvidia", "deepgram"]);
+        });
+
         it("keeps the deprecated flux-renee-en voice constant", () => {
             // The GA catalog cutover (deepgram-docs #1096) dropped this one voice from the
             // spec while the service kept serving it. Fern emits named members, so losing

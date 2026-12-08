@@ -185,6 +185,13 @@ src/api/resources/listen/resources/v2/types/ListenV2CloseStream.ts
 # generated browser artifact stays out of lint. Swap to .bak before regen.
 biome.json
 
+# src/api/types/AgentThinkModelsV1Response.ts: the 2026-12-08 regen replaced the nested
+# `AgentThinkModelsV1Response.Models` / `Models.Item` namespace with the top-level
+# `AgentThinkModelsV1ResponseModelsItem` union. Retain the nested paths as deprecated
+# aliases so existing type references keep compiling. Regression coverage in
+# tests/unit/regen-constraints.test.ts. Swap to .bak before regen.
+src/api/types/AgentThinkModelsV1Response.ts
+
 # src/api/resources/agent/resources/v1/types/AgentV1SettingsAgentContextListenProvider.ts:
 # the 2026-05-14 regen consolidated listen-provider sub-types into top-level
 # DeepgramListenProviderV1/V2 and dropped the nested

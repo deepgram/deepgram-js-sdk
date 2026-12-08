@@ -5,3 +5,13 @@ import type * as Deepgram from "../index.js";
 export interface AgentThinkModelsV1Response {
     models: Deepgram.AgentThinkModelsV1ResponseModelsItem[];
 }
+
+export namespace AgentThinkModelsV1Response {
+    /** @deprecated Use `Deepgram.AgentThinkModelsV1ResponseModelsItem`. Retained for source compatibility until the next major release. */
+    export type Models = Deepgram.AgentThinkModelsV1ResponseModelsItem[];
+
+    export namespace Models {
+        /** @deprecated Use `Deepgram.AgentThinkModelsV1ResponseModelsItem`. Retained for source compatibility until the next major release. */
+        export type Item = Deepgram.AgentThinkModelsV1ResponseModelsItem;
+    }
+}
