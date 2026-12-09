@@ -678,11 +678,13 @@ export class ReconnectingWebSocket {
 
     private _handleError = (event: Events.ErrorEvent) => {
         this._debug("error event", event.message);
-        // A 4xx handshake rejection (bad credentials, unknown model, rate limit) cannot succeed on
-        // retry with the same request, and retrying a 429 adds load to a limit already reached.
-        // Treat it as terminal. Network errors, timeouts, 5xx rejections and the transient 408
-        // (Request Timeout) and 425 (Too Early) still retry. Browsers expose no handshake status,
-        // so this applies to Node only.
+        // A 4xx handshake rejection is terminal here. A 400, 401 or 403 (bad request, bad
+        // credentials, unknown model) cannot succeed on retry with the same request, and retrying
+        // a 429 without backoff adds load to a limit already reached — a concurrency-limit 429
+        // clears once another stream ends, so the caller should call connect() again after a
+        // backoff rather than have the socket retry immediately. Network errors, timeouts, 5xx
+        // rejections and the transient 408 (Request Timeout) and 425 (Too Early) still retry.
+        // Browsers expose no handshake status, so this applies to Node only.
         if (isTerminalHandshakeStatus(event.statusCode)) {
             this._shouldReconnect = false;
         }

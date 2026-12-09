@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Behavior changes
+
+* **WebSockets (native sockets):** A server idle-timeout close is now terminal. When a stream receives nothing within the server's idle window (Listen V1 ~12s, Flux Listen V2 and Flux TTS 60s, Voice Agent ~12s), `close` fires once and the socket stays closed instead of opening a new session every idle window; async iteration ends and later sends throw `Socket is not open.`. Keep a session open through silence with the per-service method documented in the README, or call `connect()` again when you resume. To restore the previous behavior, pass `shouldReconnect: (event) => event.code !== 1000`; a caller-supplied `shouldReconnect` replaces the SDK's close policy entirely, and custom transports are unchanged.
+* **WebSockets (Node handshakes):** A rejected handshake with a 4xx status (for example `400`, `401`, `403`, `429`) now fails once instead of retrying up to 30 times. Network errors, timeouts, 5xx rejections and the transient `408` and `425` still retry. On a `429` the socket stays closed; call `connect()` again after a backoff to wait for a free concurrency slot. There is no opt-out, because retrying the same rejected request cannot succeed. Browsers expose no handshake status, so browser behavior is unchanged.
+
 ## [5.21.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.20.1...v5.21.0) (2026-11-30)
 
 
