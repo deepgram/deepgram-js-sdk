@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.21.1](https://github.com/deepgram/deepgram-js-sdk/compare/v5.21.0...v5.21.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **websocket:** stop reconnect loops after idle timeouts and 4xx handshakes ([#627](https://github.com/deepgram/deepgram-js-sdk/issues/627)) ([28bd213](https://github.com/deepgram/deepgram-js-sdk/commit/28bd213833865ac5607a8a8658593ae6dc92a648))
+
 ## [Unreleased]
 
 ### Behavior changes
