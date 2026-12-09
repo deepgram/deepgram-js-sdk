@@ -1,11 +1,22 @@
 # Changelog
 
-## [Unreleased]
+## [5.22.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.21.0...v5.22.0) (2026-12-09)
+
+
+### Features
+
+* **regen:** add nvidia think provider and opt-in typed create-key request ([#612](https://github.com/deepgram/deepgram-js-sdk/issues/612)) ([1d8d2af](https://github.com/deepgram/deepgram-js-sdk/commit/1d8d2af8fdb3827eaf574129016a8bd7cec9040a))
+* **websocket:** add scoped socket cleanup ([#581](https://github.com/deepgram/deepgram-js-sdk/issues/581)) ([c7c8f81](https://github.com/deepgram/deepgram-js-sdk/commit/c7c8f81bdc62b66e1e1de91e350fe9abe3fa314d))
+
+
+### Bug Fixes
+
+* **websocket:** stop reconnect loops after idle timeouts and 4xx handshakes ([#627](https://github.com/deepgram/deepgram-js-sdk/issues/627)) ([89d7a54](https://github.com/deepgram/deepgram-js-sdk/commit/89d7a540c6e410e83d694be3ce98563ebf0d9109))
 
 ### Behavior changes
 
 * **WebSockets (native sockets):** A server idle-timeout close is now terminal. When a stream receives nothing within the server's idle window (Listen V1 ~12s, Flux Listen V2 and Flux TTS 60s, Voice Agent ~12s), `close` fires once and the socket stays closed instead of opening a new session every idle window; async iteration ends and later sends throw `Socket is not open.`. Keep a session open through silence with the per-service method documented in the README, or call `connect()` again when you resume. To restore the previous behavior, pass `shouldReconnect: (event) => event.code !== 1000`; a caller-supplied `shouldReconnect` replaces the SDK's close policy entirely, and custom transports are unchanged.
-* **WebSockets (Node handshakes):** A rejected handshake with a 4xx status (for example `400`, `401`, `403`, `429`) now fails once instead of retrying up to 30 times. Network errors, timeouts, 5xx rejections and the transient `408` and `425` still retry. On a `429` the socket stays closed; call `connect()` again after a backoff to wait for a free concurrency slot. There is no opt-out, because retrying the same rejected request cannot succeed. Browsers expose no handshake status, so browser behavior is unchanged.
+* **WebSockets (Node handshakes):** A rejected handshake with a 4xx status (for example `400`, `401`, `403`, `429`) now fails once instead of retrying up to 30 times. Network errors, timeouts, 5xx rejections and the transient `408` and `425` still retry. On a `429` the socket stays closed; call `connect()` again after a backoff to wait for a free concurrency slot. There is no opt-out: retrying a 400, 401 or 403 unchanged cannot succeed, and an immediate retry of a 429 adds load to a limit already reached. Browsers expose no handshake status, so browser behavior is unchanged.
 
 ## [5.21.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.20.1...v5.21.0) (2026-11-30)
 
