@@ -16,3 +16,4 @@ export { DeepgramEnvironment, type DeepgramEnvironmentUrls } from "./environment
 export { DeepgramError, DeepgramTimeoutError } from "./errors/index.js";
 export * from "./transport.js";
 export * from "./exports.js";
+export * from "./helpers/text-builder.js";

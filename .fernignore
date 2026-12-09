@@ -329,3 +329,7 @@ src/core/websocket/ws.ts
 # segments API. Swap to .bak before regen.
 src/api/types/SharedIntents.ts
 src/api/types/SharedTopics.ts
+
+
+# Handwritten TTS helper
+src/helpers/text-builder.ts
