@@ -7,7 +7,6 @@
 
 * **websocket:** stop reconnect loops after idle timeouts and 4xx handshakes ([#627](https://github.com/deepgram/deepgram-js-sdk/issues/627)) ([28bd213](https://github.com/deepgram/deepgram-js-sdk/commit/28bd213833865ac5607a8a8658593ae6dc92a648))
 
-## [Unreleased]
 
 ### Behavior changes
 
