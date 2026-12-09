@@ -672,6 +672,13 @@ export class ReconnectingWebSocket {
 
     private _handleError = (event: Events.ErrorEvent) => {
         this._debug("error event", event.message);
+        // A 4xx handshake rejection (bad credentials, unknown model, rate limit) cannot succeed on
+        // retry with the same request, and retrying a 429 adds load to a limit already reached.
+        // Treat it as terminal. Network errors, timeouts and 5xx rejections still retry. Browsers
+        // expose no handshake status, so this applies to Node only.
+        if (event.statusCode != null && event.statusCode >= 400 && event.statusCode < 500) {
+            this._shouldReconnect = false;
+        }
         this._disconnect(undefined, event.message === "TIMEOUT" ? "timeout" : undefined);
 
         if (this.onerror) {

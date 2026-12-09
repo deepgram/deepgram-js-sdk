@@ -283,6 +283,37 @@ describe("ReconnectingWebSocket reconnect policy", () => {
     });
 
     describe("rejected handshakes", () => {
+        it.each([400, 401, 403, 429])("does not retry a %i handshake rejection", async (status) => {
+            socket = createSocket();
+            await flush();
+            socket.addEventListener("error", () => {});
+            const onClose = vi.fn();
+            socket.addEventListener("close", onClose);
+            const opened = socket.waitForOpen().catch((error: unknown) => error);
+
+            const response = new FakeIncomingMessage(status, {}, '{"err_code":"TOO_MANY_REQUESTS"}');
+            (FakeWebSocket.instances[0] as FakeWebSocket).simulateUnexpectedResponse(response);
+            response.flush();
+            await flush();
+
+            expect(FakeWebSocket.instances).toHaveLength(1);
+            expect(await opened).toMatchObject({ statusCode: status });
+            expect(onClose).toHaveBeenCalled();
+        });
+
+        it("still retries a 5xx handshake rejection", async () => {
+            socket = createSocket();
+            await flush();
+            socket.addEventListener("error", () => {});
+
+            const response = new FakeIncomingMessage(503, {}, "unavailable");
+            (FakeWebSocket.instances[0] as FakeWebSocket).simulateUnexpectedResponse(response);
+            response.flush();
+            await flush();
+
+            expect(FakeWebSocket.instances).toHaveLength(2);
+        });
+
         it("exposes the status, headers, and body from a rejected handshake", async () => {
             socket = createSocket({ maxRetries: 0 });
             await flush();
