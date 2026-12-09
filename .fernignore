@@ -321,7 +321,13 @@ src/core/fetcher/getResponseBody.ts
 
 # src/core/websocket/ws.ts: rejected-handshake details expose server response
 # headers through error callbacks. Redact Set-Cookie so callers cannot leak a
-# session cookie by logging the error. Swap to .bak before regen.
+# session cookie by logging the error. Also treats a 4xx handshake rejection
+# (401/403/429 etc.) as terminal in _handleError: since 5.15.0 every rejection
+# retried up to 30 times per socket, turning a rate limit into a retry storm.
+# Network errors, timeouts, 5xx, 408 and 425 still retry. This is an SDK
+# retry-policy choice the generated socket lacks; raise it with Fern so the
+# patch can be dropped if the generator adopts it.
+# Regression coverage in tests/unit/websocket/ws.test.ts. Swap to .bak before regen.
 src/core/websocket/ws.ts
 
 # src/api/types/SharedTopics.ts and SharedIntents.ts: retain deprecated results
