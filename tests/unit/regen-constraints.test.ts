@@ -393,11 +393,11 @@ describe("2026-07-09 regen constraints", () => {
             expect(seen).toEqual(["open_ai", "anthropic", "google", "groq", "aws_bedrock", "nvidia", "deepgram"]);
         });
 
-        it("keeps the deprecated flux-renee-en voice constant", () => {
-            // The GA catalog cutover (deepgram-docs #1096) dropped this one voice from the
-            // spec while the service kept serving it. Fern emits named members, so losing
-            // it is a compile break for callers whose code still works. Pinned so a future
-            // regen cannot silently drop it again.
+        it("keeps the flux-renee-en voice constant", () => {
+            // The GA catalog cutover (deepgram-docs #1096) dropped this voice from the spec
+            // while the service kept serving it, so it was patched back in. deepgram-docs
+            // #1414 relisted it, and the generator now emits it itself. Pinned so a future
+            // regen cannot silently drop it again: losing a named member is a compile break.
             const renee: Deepgram.Deepgram.Model = Deepgram.Deepgram.Model.FluxReneeEn;
             expect(renee).toBe("flux-renee-en");
         });
