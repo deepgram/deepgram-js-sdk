@@ -312,6 +312,7 @@ describe("ReconnectingWebSocket url providers", () => {
     });
 });
 
+describe("ReconnectingWebSocket query parameters", () => {
     it("merges query parameters into URLs that already have a query string", async () => {
         const rws = makeRws(
             {},
@@ -324,6 +325,8 @@ describe("ReconnectingWebSocket url providers", () => {
         expect(MockWebSocket.instances[0]!.url).toBe("wss://example.com/socket?tenant=a&token=b#section");
         rws.close();
     });
+
+});
 
 describe("ReconnectingWebSocket abort handling", () => {
     it("aborts an in-flight connection when the signal fires", async () => {
