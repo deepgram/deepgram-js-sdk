@@ -632,6 +632,78 @@ function getReconnect(options: DeepgramClient.Options): boolean {
     return (options as CustomDeepgramClientOptions).reconnect !== false;
 }
 
+/**
+ * Server error codes that end a session because the client sent nothing within the idle window.
+ * Captured from the live API (2026-12-09):
+ * - listen.v1: close 1011, reason "... See https://dpgr.am/net0001" (~12s idle)
+ * - listen.v2: Error `INACTIVE_CLIENT`, then close 1005 with no reason (60s)
+ * - speak.v2: Error `NET-0004`, then close 1011 "NET-0004" (60s)
+ * - agent.v1: Error `CLIENT_MESSAGE_TIMEOUT`, then close 1005 with no reason (no Settings sent)
+ */
+const IDLE_TIMEOUT_ERROR_CODES = new Set(["INACTIVE_CLIENT", "CLIENT_MESSAGE_TIMEOUT", "NET-0004"]);
+/** Close codes the server uses to end an idle session. Any other close is a drop and may reconnect. */
+const IDLE_TIMEOUT_CLOSE_CODES = new Set([1005, 1011]);
+const IDLE_TIMEOUT_CLOSE_REASON = /\bnet-?000[14]\b/i;
+/** Marks an SDK-internal message listener that setupBinaryHandling must not remove. */
+const RETAINED_MESSAGE_LISTENER = Symbol("deepgram.retainedMessageListener");
+
+function isIdleTimeoutErrorMessage(data: unknown): boolean {
+    if (typeof data !== "string" || !data.includes('"Error"')) {
+        return false;
+    }
+    try {
+        const message = JSON.parse(data) as { type?: unknown; code?: unknown };
+        return (
+            message.type === "Error" && typeof message.code === "string" && IDLE_TIMEOUT_ERROR_CODES.has(message.code)
+        );
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Default reconnect policy for native sockets. Reconnecting after the server's idle timeout opens a
+ * fresh session that idles out again, so an idle socket would loop forever (the retry count resets
+ * after every successful open). Treat idle-timeout closes as terminal; every other close keeps the
+ * generated default (reconnect unless the code is 1000).
+ *
+ * Some services announce the idle timeout in an Error message and then close with 1005 and no
+ * reason, so the policy also watches inbound messages. The flag only makes a 1005 or 1011 close
+ * terminal: a different close after an idle error (for example a 1006 network drop) still
+ * reconnects. The flag resets on every open.
+ */
+function attachIdleTimeoutReconnectPolicy(socket: ReconnectingWebSocket, state: { idleTimedOut: boolean }): void {
+    socket.addEventListener("open", () => {
+        state.idleTimedOut = false;
+    });
+    const onMessage = (event: MessageEvent) => {
+        if (isIdleTimeoutErrorMessage(event.data)) {
+            state.idleTimedOut = true;
+        }
+    };
+    // setupBinaryHandling clears the socket's message listeners; this one must survive it.
+    (onMessage as unknown as Record<symbol, boolean>)[RETAINED_MESSAGE_LISTENER] = true;
+    socket.addEventListener("message", onMessage);
+}
+
+function createIdleTimeoutShouldReconnect(
+    state: { idleTimedOut: boolean },
+    base?: (event: websocketEvents.CloseEvent) => boolean,
+): (event: websocketEvents.CloseEvent) => boolean {
+    return (event) => {
+        if (event.code === 1000) {
+            return false;
+        }
+        if (state.idleTimedOut && IDLE_TIMEOUT_CLOSE_CODES.has(event.code)) {
+            return false;
+        }
+        if (event.code === 1011 && IDLE_TIMEOUT_CLOSE_REASON.test(event.reason ?? "")) {
+            return false;
+        }
+        return base == null ? true : base(event);
+    };
+}
+
 function getAgent(options: DeepgramClient.Options): HttpAgent | undefined {
     return (options as CustomDeepgramClientOptions).agent;
 }
@@ -1291,9 +1363,12 @@ function setupBinaryHandling(
     // Remove the original handler and add our binary-aware one
     const socketAny = socket as any;
     if (socketAny._listeners?.message) {
-        // Remove all message listeners
-        socketAny._listeners.message.forEach((listener: any) => {
-            socket.removeEventListener("message", listener);
+        // Remove all message listeners except SDK-internal ones that must survive (the idle-timeout
+        // reconnect policy, attached in createWebSocketConnection before this runs).
+        [...socketAny._listeners.message].forEach((listener: any) => {
+            if (listener?.[RETAINED_MESSAGE_LISTENER] !== true) {
+                socket.removeEventListener("message", listener);
+            }
         });
     }
 
@@ -1612,6 +1687,7 @@ async function createWebSocketConnection({
     connectionTimeoutInSeconds,
     abortSignal,
     shouldReconnect,
+    baseShouldReconnect,
     agent,
 }: {
     options: DeepgramClient.Options;
@@ -1625,7 +1701,13 @@ async function createWebSocketConnection({
     reconnectAttempts?: number;
     connectionTimeoutInSeconds?: number;
     abortSignal?: AbortSignal;
+    /** Caller-supplied policy. Replaces every SDK default, including the idle-timeout policy. */
     shouldReconnect?: (event: websocketEvents.CloseEvent) => boolean;
+    /**
+     * SDK wrapper default for native sockets, applied after the idle-timeout policy when the caller
+     * supplied none. Ignored for custom transports.
+     */
+    baseShouldReconnect?: (event: websocketEvents.CloseEvent) => boolean;
     agent?: HttpAgent;
 }): Promise<ReconnectingWebSocket> {
     // Ensure ws is loaded for Node.js environments (no-op after first call)
@@ -1681,6 +1763,13 @@ async function createWebSocketConnection({
     const effectiveAgent = agent ?? getAgent(options);
     const wsOptions = getWebSocketOptions(_headers, normalizedProtocols, effectiveAgent);
 
+    // A caller-supplied shouldReconnect owns the policy. Otherwise stop reconnecting after the
+    // server's idle timeout. Native path only: custom transports already default reconnect to
+    // false, and the transport adapter has its own close handling when no policy is supplied.
+    const idleTimeoutState = { idleTimedOut: false };
+    const effectiveShouldReconnect =
+        shouldReconnect ?? createIdleTimeoutShouldReconnect(idleTimeoutState, baseShouldReconnect);
+
     // Create and return the ReconnectingWebSocket
     const socket = new ReconnectingWebSocket({
         url,
@@ -1694,10 +1783,13 @@ async function createWebSocketConnection({
             startClosed: true,
             connectionTimeout:
                 connectionTimeoutInSeconds != null ? connectionTimeoutInSeconds * 1000 : DEFAULT_CONNECTION_TIMEOUT_MS,
-            shouldReconnect,
+            shouldReconnect: effectiveShouldReconnect,
         },
         abortSignal,
     });
+    if (shouldReconnect == null) {
+        attachIdleTimeoutReconnectPolicy(socket, idleTimeoutState);
+    }
 
     // Use the "arraybuffer" binaryType: some runtimes reject "blob" and throw when the socket
     // opens. Set here (not in the generated core socket) so it survives regeneration; the
@@ -1965,11 +2057,9 @@ class WrappedListenV2Client extends ListenV2Client {
             reconnectAttempts,
             connectionTimeoutInSeconds,
             abortSignal,
-            shouldReconnect:
-                shouldReconnect ??
-                (getTransportFactory(this._options) == null
-                    ? (event) => event.code !== 1000 && !(closeStreamSent && event.code === 1005)
-                    : undefined),
+            shouldReconnect,
+            // A 1005 after CloseStream is the expected end of the stream, not a drop.
+            baseShouldReconnect: (event) => !(closeStreamSent && event.code === 1005),
             agent,
         });
 

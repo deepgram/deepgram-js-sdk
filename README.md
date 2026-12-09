@@ -37,7 +37,18 @@ Every streaming client exposes both `connect()` and `createConnection()`. They a
 
 All sockets expose `on("open" | "message" | "close" | "error", callback)`, `off(event, callback)`, `connect()`, `waitForOpen()`, `close()`, `readyState`, and a lower-level `socket` property. Registering `on()` again for the same event replaces the prior callback. Prefer the typed send methods below instead of calling `socket.send()` directly.
 
-Pass `shouldReconnect: (event) => boolean` when a connection needs a custom close policy. Native Flux Listen V2 automatically treats the server no-status (`1005`) close after `sendCloseStream()` as terminal; other native socket closes retain the default retry behavior. Custom transports disable wrapper retries by default; with `reconnect: true`, a `1005` close after `CloseStream` or TTS `Close` is terminal unless `shouldReconnect` overrides it.
+Pass `shouldReconnect: (event) => boolean` when a connection needs a custom close policy. Native sockets reconnect after an unexpected close (for example a `1006` network drop), but treat these as terminal: a server idle-timeout close (the session received nothing within the server's idle window), a `4xx` handshake rejection such as `429` (Node only; `408` and `425` still retry), and on Flux Listen V2 the no-status (`1005`) close after `sendCloseStream()`. On a `429` the socket stays closed; call `connect()` again after a backoff to wait for a free concurrency slot. To restore reconnects after idle-timeout closes, pass `shouldReconnect: (event) => event.code !== 1000`; a caller-supplied `shouldReconnect` replaces the SDK's close policy. Custom transports disable wrapper retries by default; with `reconnect: true`, a `1005` close after `CloseStream` or TTS `Close` is terminal unless `shouldReconnect` overrides it.
+
+To keep a session open through silence, use the keepalive the service accepts. `KeepAlive` is not a Flux message: Flux Listen V2 answers `UNPARSABLE_CLIENT_MESSAGE` and Flux TTS answers `MESSAGE-0000`, and both end the session.
+
+| Service | Keep the session open through silence |
+| --- | --- |
+| Voice Agent v1 | `sendKeepAlive()` |
+| Speech-to-Text v1 | `sendKeepAlive()` |
+| Flux STT v2 | `ping()` (Node only), or keep streaming audio, including silence |
+| Flux TTS v2 | `sendFlush()`, which the server answers with a `NO_ACTIVE_SPEECH` warning you can ignore |
+
+Text-to-Speech v1 has no observed idle close. Otherwise, let the socket close and call `connect()` again when you resume.
 
 | Service | Create a socket | Typed send methods |
 | --- | --- | --- |
