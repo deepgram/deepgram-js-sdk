@@ -132,6 +132,12 @@ export declare namespace ReconnectingWebSocket {
 
 const NORMAL_CLOSURE_CODE = 1000;
 
+/** 4xx statuses a retry can still clear. Every other 4xx handshake rejection is terminal. */
+const TRANSIENT_HANDSHAKE_STATUSES = new Set([408, 425]);
+
+const isTerminalHandshakeStatus = (statusCode: number | undefined): boolean =>
+    statusCode != null && statusCode >= 400 && statusCode < 500 && !TRANSIENT_HANDSHAKE_STATUSES.has(statusCode);
+
 const defaultShouldReconnect = (event: Events.CloseEvent): boolean => event.code !== NORMAL_CLOSURE_CODE;
 
 const DEFAULT_OPTIONS = {
@@ -674,9 +680,10 @@ export class ReconnectingWebSocket {
         this._debug("error event", event.message);
         // A 4xx handshake rejection (bad credentials, unknown model, rate limit) cannot succeed on
         // retry with the same request, and retrying a 429 adds load to a limit already reached.
-        // Treat it as terminal. Network errors, timeouts and 5xx rejections still retry. Browsers
-        // expose no handshake status, so this applies to Node only.
-        if (event.statusCode != null && event.statusCode >= 400 && event.statusCode < 500) {
+        // Treat it as terminal. Network errors, timeouts, 5xx rejections and the transient 408
+        // (Request Timeout) and 425 (Too Early) still retry. Browsers expose no handshake status,
+        // so this applies to Node only.
+        if (isTerminalHandshakeStatus(event.statusCode)) {
             this._shouldReconnect = false;
         }
         this._disconnect(undefined, event.message === "TIMEOUT" ? "timeout" : undefined);

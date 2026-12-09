@@ -164,23 +164,48 @@ describe("idle-timeout closes are terminal on native sockets", () => {
         expect(instances.length).toBeGreaterThan(1);
     });
 
+    it("still reconnects after an idle error followed by a network drop (1006)", async () => {
+        const connection = (await client().agent.v1.connect()) as unknown as Connection;
+        const instances = await openConnection(connection);
+
+        instances[0]?.emit("message", serverError("CLIENT_MESSAGE_TIMEOUT"));
+        instances[0]?.emit("close", { code: 1006, reason: "" });
+        await vi.advanceTimersByTimeAsync(30_000);
+
+        expect(instances.length).toBeGreaterThan(1);
+    });
+
     it("clears the idle flag when a new session opens", async () => {
         const connection = (await client().listen.v2.connect({ model: "flux-general-en" })) as unknown as Connection;
         const instances = await openConnection(connection);
 
-        // An idle error on the first session, then an unrelated drop before the server closes it.
+        // The first session idles out: terminal.
         instances[0]?.emit("message", serverError("INACTIVE_CLIENT"));
-        instances[0]?.emit("close", { code: 1006, reason: "" });
+        instances[0]?.emit("close", { code: 1005, reason: "" });
         await vi.advanceTimersByTimeAsync(30_000);
         expect(instances).toHaveLength(1);
 
-        // A fresh connect() opens a new session; a non-idle drop there must reconnect again.
+        // A fresh connect() opens a new session. A 1005 there with no idle error is a drop, so the
+        // flag from the first session must not make it terminal.
         connection.connect();
         await vi.advanceTimersByTimeAsync(0);
         instances[1]?.emit("open", {});
-        instances[1]?.emit("close", { code: 1006, reason: "" });
+        instances[1]?.emit("close", { code: 1005, reason: "" });
         await vi.advanceTimersByTimeAsync(30_000);
         expect(instances.length).toBeGreaterThan(2);
+    });
+
+    it("listen.v2: keeps a 1005 close after CloseStream terminal", async () => {
+        const connection = (await client().listen.v2.connect({ model: "flux-general-en" })) as unknown as Connection & {
+            sendCloseStream: (message: { type: "CloseStream" }) => void;
+        };
+        const instances = await openConnection(connection);
+
+        connection.sendCloseStream({ type: "CloseStream" });
+        instances[0]?.emit("close", { code: 1005, reason: "" });
+        await vi.advanceTimersByTimeAsync(30_000);
+
+        expect(instances).toHaveLength(1);
     });
 
     it("lets a caller-supplied shouldReconnect override the idle policy", async () => {

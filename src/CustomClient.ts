@@ -660,7 +660,9 @@ function getReconnect(options: DeepgramClient.Options): boolean {
  * - speak.v2: Error `NET-0004`, then close 1011 "NET-0004" (60s)
  * - agent.v1: Error `CLIENT_MESSAGE_TIMEOUT`, then close 1005 with no reason (no Settings sent)
  */
-const IDLE_TIMEOUT_ERROR_CODES = new Set(["INACTIVE_CLIENT", "CLIENT_MESSAGE_TIMEOUT", "NET-0001", "NET-0004"]);
+const IDLE_TIMEOUT_ERROR_CODES = new Set(["INACTIVE_CLIENT", "CLIENT_MESSAGE_TIMEOUT", "NET-0004"]);
+/** Close codes the server uses to end an idle session. Any other close is a drop and may reconnect. */
+const IDLE_TIMEOUT_CLOSE_CODES = new Set([1005, 1011]);
 const IDLE_TIMEOUT_CLOSE_REASON = /\bnet-?000[14]\b/i;
 /** Marks an SDK-internal message listener that setupBinaryHandling must not remove. */
 const RETAINED_MESSAGE_LISTENER = Symbol("deepgram.retainedMessageListener");
@@ -686,7 +688,9 @@ function isIdleTimeoutErrorMessage(data: unknown): boolean {
  * generated default (reconnect unless the code is 1000).
  *
  * Some services announce the idle timeout in an Error message and then close with 1005 and no
- * reason, so the policy also watches inbound messages. The flag resets on every open.
+ * reason, so the policy also watches inbound messages. The flag only makes a 1005 or 1011 close
+ * terminal: a different close after an idle error (for example a 1006 network drop) still
+ * reconnects. The flag resets on every open.
  */
 function attachIdleTimeoutReconnectPolicy(socket: ReconnectingWebSocket, state: { idleTimedOut: boolean }): void {
     socket.addEventListener("open", () => {
@@ -707,7 +711,10 @@ function createIdleTimeoutShouldReconnect(
     base?: (event: websocketEvents.CloseEvent) => boolean,
 ): (event: websocketEvents.CloseEvent) => boolean {
     return (event) => {
-        if (event.code === 1000 || state.idleTimedOut) {
+        if (event.code === 1000) {
+            return false;
+        }
+        if (state.idleTimedOut && IDLE_TIMEOUT_CLOSE_CODES.has(event.code)) {
             return false;
         }
         if (event.code === 1011 && IDLE_TIMEOUT_CLOSE_REASON.test(event.reason ?? "")) {

@@ -301,6 +301,19 @@ describe("ReconnectingWebSocket reconnect policy", () => {
             expect(onClose).toHaveBeenCalled();
         });
 
+        it.each([408, 425])("still retries a transient %i handshake rejection", async (status) => {
+            socket = createSocket();
+            await flush();
+            socket.addEventListener("error", () => {});
+
+            const response = new FakeIncomingMessage(status, {}, "retry later");
+            (FakeWebSocket.instances[0] as FakeWebSocket).simulateUnexpectedResponse(response);
+            response.flush();
+            await flush();
+
+            expect(FakeWebSocket.instances).toHaveLength(2);
+        });
+
         it("still retries a 5xx handshake rejection", async () => {
             socket = createSocket();
             await flush();
