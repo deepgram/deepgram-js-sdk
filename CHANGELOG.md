@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.22.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.21.0...v5.22.0) (2026-12-09)
+
+
+### Features
+
+* **regen:** add nvidia think provider and opt-in typed create-key request ([#612](https://github.com/deepgram/deepgram-js-sdk/issues/612)) ([1d8d2af](https://github.com/deepgram/deepgram-js-sdk/commit/1d8d2af8fdb3827eaf574129016a8bd7cec9040a))
+* **websocket:** add scoped socket cleanup ([#581](https://github.com/deepgram/deepgram-js-sdk/issues/581)) ([c7c8f81](https://github.com/deepgram/deepgram-js-sdk/commit/c7c8f81bdc62b66e1e1de91e350fe9abe3fa314d))
+
+
+### Bug Fixes
+
+* **websocket:** stop reconnect loops after idle timeouts and 4xx handshakes ([#627](https://github.com/deepgram/deepgram-js-sdk/issues/627)) ([89d7a54](https://github.com/deepgram/deepgram-js-sdk/commit/89d7a540c6e410e83d694be3ce98563ebf0d9109))
+
 ## [Unreleased]
 
 ### Behavior changes
