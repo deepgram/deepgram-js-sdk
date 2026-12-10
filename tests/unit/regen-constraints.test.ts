@@ -358,39 +358,107 @@ describe("2026-07-09 regen constraints", () => {
             ]);
         });
 
-        it("keeps the nested AgentThinkModelsV1Response.Models.Item alias and narrows every provider", () => {
-            // The 2026-12-08 regen replaced the nested Models.Item namespace with the top-level
-            // AgentThinkModelsV1ResponseModelsItem union. The nested paths stay as aliases.
+        it("keeps AgentThinkModelsV1Response on the 5.22.0 five-provider shape and exposes the seven-provider union opt-in", () => {
+            // The 2026-12-08 regen widened the response to seven providers. That breaks 5.22.0 callers that handle
+            // providers exhaustively, so the response and the nested `Models.Item` stay on the five providers shipped
+            // through 5.22.0. The seven-provider union is `Deepgram.AgentThinkModelsV1ResponseModelsItem` (opt-in).
+            // Everything below is a compile-time assertion gated by `make typecheck-tests`.
+
+            // Verbatim 5.22.0 shape (origin/main before this regen). Do not edit to match the source.
+            type Legacy522Item =
+                | {
+                      id:
+                          | "gpt-5"
+                          | "gpt-5-mini"
+                          | "gpt-5-nano"
+                          | "gpt-4.1"
+                          | "gpt-4.1-mini"
+                          | "gpt-4.1-nano"
+                          | "gpt-4o"
+                          | "gpt-4o-mini"
+                          | string;
+                      name: string;
+                      provider: "open_ai";
+                  }
+                | {
+                      id: "claude-3-5-haiku-latest" | "claude-sonnet-4-20250514" | string;
+                      name: string;
+                      provider: "anthropic";
+                  }
+                | {
+                      id: "gemini-2.5-flash" | "gemini-2.0-flash" | "gemini-2.0-flash-lite" | string;
+                      name: string;
+                      provider: "google";
+                  }
+                | { id: "openai/gpt-oss-20b"; name: string; provider: "groq" }
+                | { id: string; name: string; provider: "aws_bedrock" };
+            type Mutual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
             type Item = Deepgram.AgentThinkModelsV1Response.Models.Item;
-            type Same = Deepgram.AgentThinkModelsV1ResponseModelsItem extends Item
-                ? Item extends Deepgram.AgentThinkModelsV1ResponseModelsItem
-                    ? true
-                    : false
-                : false;
-            const same: Same = true;
-            const models: Deepgram.AgentThinkModelsV1Response.Models = [
-                { provider: "open_ai", id: "gpt-5", name: "GPT-5" },
-                { provider: "anthropic", id: "claude-3-5-haiku-latest", name: "Haiku" },
-                { provider: "google", id: "gemini-2.5-flash", name: "Gemini" },
-                { provider: "groq", id: "openai/gpt-oss-20b", name: "Groq" },
-                { provider: "aws_bedrock", id: "custom", name: "Bedrock" },
-                { provider: "nvidia", id: "nvidia-model", name: "Nvidia" },
-                { provider: "deepgram", id: "dg-model", name: "Deepgram" },
-            ] as Deepgram.AgentThinkModelsV1Response.Models;
-            const seen = models.map((m: Item) => {
+            type ResponseItem = Deepgram.AgentThinkModelsV1Response["models"][number];
+
+            // 1. Both the nested alias and the response field equal the 5.22.0 shape, field for field.
+            const nestedMatches: Mutual<Item, Legacy522Item> = true;
+            const responseMatches: Mutual<ResponseItem, Legacy522Item> = true;
+
+            // 2. The four patterns the regen would have broken still compile.
+            const describeProvider = (m: ResponseItem): string => {
                 switch (m.provider) {
                     case "open_ai":
                     case "anthropic":
                     case "google":
                     case "groq":
                     case "aws_bedrock":
-                    case "nvidia":
-                    case "deepgram":
                         return m.provider;
+                    default: {
+                        const unreachable: never = m; // TS2322 if a sixth provider joins the default type
+                        return unreachable;
+                    }
                 }
-            });
-            expect(same).toBe(true);
-            expect(seen).toEqual(["open_ai", "anthropic", "google", "groq", "aws_bedrock", "nvidia", "deepgram"]);
+            };
+            const labels: Record<ResponseItem["provider"], string> = {
+                open_ai: "OpenAI",
+                anthropic: "Anthropic",
+                google: "Google",
+                groq: "Groq",
+                aws_bedrock: "Bedrock",
+            }; // TS2739 if a sixth provider joins the default type
+            type MyProviders = "open_ai" | "anthropic" | "google" | "groq" | "aws_bedrock";
+            const sample: Deepgram.AgentThinkModelsV1Response = {
+                models: [
+                    { provider: "open_ai", id: "gpt-5", name: "GPT-5" },
+                    { provider: "anthropic", id: "claude-3-5-haiku-latest", name: "Haiku" },
+                    { provider: "google", id: "gemini-2.5-flash", name: "Gemini" },
+                    { provider: "groq", id: "openai/gpt-oss-20b", name: "Groq" },
+                    { provider: "aws_bedrock", id: "custom", name: "Bedrock" },
+                ],
+            };
+            const mine: MyProviders = sample.models[0].provider; // assigning `.provider` to a five-member union
+            const mineList: Legacy522Item[] = sample.models; // assigning `models` to your own five-provider type
+
+            // 3. Opt-in: the seven-provider union accepts the new arms, and the default list widens into it.
+            const widened: Deepgram.AgentThinkModelsV1ResponseModelsItem[] = [
+                ...sample.models,
+                { provider: "nvidia", id: "nvidia-model", name: "Nvidia" },
+                { provider: "deepgram", id: "think-fast", name: "Deepgram" },
+            ];
+            // @ts-expect-error the five-provider default must not list nvidia (that is what keeps this non-breaking)
+            const notDefault: Item = { provider: "nvidia", id: "nvidia-model", name: "Nvidia" };
+
+            expect(nestedMatches).toBe(true);
+            expect(responseMatches).toBe(true);
+            expect(sample.models.map(describeProvider)).toEqual(Object.keys(labels));
+            expect(mine).toBe("open_ai");
+            expect(mineList).toHaveLength(5);
+            expect(widened.map((m) => m.provider)).toEqual([
+                "open_ai",
+                "anthropic",
+                "google",
+                "groq",
+                "aws_bedrock",
+                "nvidia",
+                "deepgram",
+            ]);
+            expect(notDefault.provider).toBe("nvidia");
         });
 
         it("keeps the flux-renee-en voice constant", () => {

@@ -23,6 +23,7 @@ tests/unit/auth/HeaderAuthProvider.test.ts
 tests/unit/barrels.test.ts
 tests/unit/baseurl-priority.test.ts
 tests/unit/compat-aliases.test.ts
+tests/unit/content-disposition-edge-cases.test.ts
 tests/unit/core
 tests/unit/core-branches.test.ts
 tests/unit/custom-baseurl.test.ts
@@ -203,8 +204,11 @@ src/api/resources/speak/resources/v1/resources/audio/types/AudioGenerateRequestM
 
 # src/api/types/AgentThinkModelsV1Response.ts: the 2026-12-08 regen replaced the nested
 # `AgentThinkModelsV1Response.Models` / `Models.Item` namespace with the top-level
-# `AgentThinkModelsV1ResponseModelsItem` union. Retain the nested paths as deprecated
-# aliases so existing type references keep compiling. Regression coverage in
+# `AgentThinkModelsV1ResponseModelsItem` union (seven providers, adding nvidia and
+# deepgram). Widening the response type breaks 5.22.0 callers that handle providers
+# exhaustively, so keep `models` and the nested `Models.Item` on the five providers
+# shipped through 5.22.0 and leave the seven-provider union as the opt-in top-level type.
+# Switching the default is a next-major change. Regression coverage in
 # tests/unit/regen-constraints.test.ts. Swap to .bak before regen.
 src/api/types/AgentThinkModelsV1Response.ts
 
