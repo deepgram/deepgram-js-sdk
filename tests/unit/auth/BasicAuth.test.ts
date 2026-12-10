@@ -101,6 +101,11 @@ describe("BasicAuth", () => {
                 input: "Basic dXNlcm5hbWU=",
                 expectedError: "Invalid basic auth",
             },
+            {
+                description: "throws error when the Basic scheme prefix is absent",
+                input: "YTpi",
+                expectedError: "Invalid basic auth",
+            },
         ];
 
         errorTests.forEach(({ description, input, expectedError }) => {

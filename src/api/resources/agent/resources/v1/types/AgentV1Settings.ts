@@ -44,14 +44,21 @@ export namespace AgentV1Settings {
             export const Encoding = {
                 Linear16: "linear16",
                 Linear32: "linear32",
+                /** @deprecated Not accepted by the Voice Agent API (rejected with `UNPARSABLE_CLIENT_MESSAGE`). Retained for source compatibility until the next major release. */
                 Flac: "flac",
                 Alaw: "alaw",
                 Mulaw: "mulaw",
+                /** @deprecated Not accepted by the Voice Agent API (rejected with `UNPARSABLE_CLIENT_MESSAGE`). Retained for source compatibility until the next major release. */
                 AmrNb: "amr-nb",
+                /** @deprecated Not accepted by the Voice Agent API (rejected with `UNPARSABLE_CLIENT_MESSAGE`). Retained for source compatibility until the next major release. */
                 AmrWb: "amr-wb",
+                /** @deprecated Not accepted by the Voice Agent API (rejected with `UNPARSABLE_CLIENT_MESSAGE`). Retained for source compatibility until the next major release. */
                 Opus: "opus",
+                /** @deprecated Not accepted by the Voice Agent API (rejected with `UNPARSABLE_CLIENT_MESSAGE`). Retained for source compatibility until the next major release. */
                 OggOpus: "ogg-opus",
+                /** @deprecated Not accepted by the Voice Agent API (rejected with `UNPARSABLE_CLIENT_MESSAGE`). Retained for source compatibility until the next major release. */
                 Speex: "speex",
+                /** @deprecated Not accepted by the Voice Agent API (rejected with `UNPARSABLE_CLIENT_MESSAGE`). Retained for source compatibility until the next major release. */
                 G729: "g729",
             } as const;
             export type Encoding = (typeof Encoding)[keyof typeof Encoding] | string;

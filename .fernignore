@@ -23,6 +23,7 @@ tests/unit/auth/HeaderAuthProvider.test.ts
 tests/unit/barrels.test.ts
 tests/unit/baseurl-priority.test.ts
 tests/unit/compat-aliases.test.ts
+tests/unit/content-disposition-edge-cases.test.ts
 tests/unit/core
 tests/unit/core-branches.test.ts
 tests/unit/custom-baseurl.test.ts
@@ -92,6 +93,13 @@ AGENTS.md
 .mcp.json
 
 # Unfreeze for regen (temporarily frozen — see AGENTS.md)
+# biome.json: Fern's generator emits `"vcs": { "enabled": false }`, which makes
+# biome lint every tracked-or-untracked file under the repo — including the
+# `examples/browser/deepgram.js` bundle produced by `make browser-serve`, which
+# is .gitignored but not biome-ignored. We restore `useIgnoreFile: true` so the
+# generated browser artifact stays out of lint. Swap to .bak before regen.
+biome.json
+
 # package.json: Fern's generator produces a minimal devDependencies set; we add
 # @commitlint/cli, @commitlint/config-conventional (PR title workflow), tsx (make
 # examples), playwright (make browser), vite + terser (pinned for the .npmrc
@@ -99,30 +107,13 @@ AGENTS.md
 # @types/node forward to ^20. Swap to package.json.bak before regen.
 package.json
 
-# src/api/resources/manage/resources/v1/resources/projects/resources/keys/client/Client.ts:
-# keep manage.v1.projects.keys.create(request?) source-compatible with older
-# callers that omit the request body. Swap to .bak before regen.
-src/api/resources/manage/resources/v1/resources/projects/resources/keys/client/Client.ts
-
-# src/api/types/CreateKeyV1Request.ts: preserve the old exported
-# CreateKeyV1RequestOne alias alongside CreateKeyV1Request. Swap to .bak before
-# regen.
-src/api/types/CreateKeyV1Request.ts
-
-# src/api/types/index.ts: the 2026-12-01 regen turned CreateKeyV1Request into a typed
-# request interface under manage.v1.projects and dropped the top-level
-# `export * from "./CreateKeyV1Request.js"`. Re-add the barrel export so the retained
-# Deepgram.CreateKeyV1Request / CreateKeyV1RequestOne aliases keep resolving. Swap to
-# .bak before regen.
-src/api/types/index.ts
-
-# src/api/resources/agent/resources/v1/types/AgentV1Custom{To,From}ThinkProvider.ts:
-# the AsyncAPI requires `content` on both custom Think message directions, but
-# Fern emits it optional when its schema is untyped. Require `content` while
-# preserving interface-typed application payloads with `unknown`. Regression
-# coverage in tests/unit/regen-constraints.test.ts. Swap to .bak before regen.
-src/api/resources/agent/resources/v1/types/AgentV1CustomFromThinkProvider.ts
-src/api/resources/agent/resources/v1/types/AgentV1CustomToThinkProvider.ts
+# Fern 3.94.0 changes socket on() registrations to accumulate. Preserve v5's
+# replacement semantics and isolate user handler failures until the next major;
+# all continue exposing off().
+src/api/resources/agent/resources/v1/client/Socket.ts
+src/api/resources/listen/resources/v1/client/Socket.ts
+src/api/resources/speak/resources/v1/client/Socket.ts
+src/api/resources/speak/resources/v2/client/Socket.ts
 
 # src/api/resources/agent/resources/v1/types/AgentV1ConversationText.ts: the
 # service always emits conversational_behavior, but making it required breaks
@@ -131,13 +122,13 @@ src/api/resources/agent/resources/v1/types/AgentV1CustomToThinkProvider.ts
 # coverage in tests/unit/regen-constraints.test.ts.
 src/api/resources/agent/resources/v1/types/AgentV1ConversationText.ts
 
-# src/api/resources/listen/resources/v1/types/ListenV1Configure.ts: the AsyncAPI
-# description and live service accept `keyterms: null` to retain the current
-# keyterms, but the schema omits nullable and Fern emits string[] only. Preserve
-# the nullable field. Regression coverage in
-# tests/unit/listen-v1-control-messages.test.ts and regen-constraints.test.ts.
-# Swap to .bak before regen.
-src/api/resources/listen/resources/v1/types/ListenV1Configure.ts
+# src/api/resources/agent/resources/v1/types/AgentV1Custom{To,From}ThinkProvider.ts:
+# the AsyncAPI requires `content` on both custom Think message directions, but
+# Fern emits it optional when its schema is untyped. Require `content` while
+# preserving interface-typed application payloads with `unknown`. Regression
+# coverage in tests/unit/regen-constraints.test.ts. Swap to .bak before regen.
+src/api/resources/agent/resources/v1/types/AgentV1CustomFromThinkProvider.ts
+src/api/resources/agent/resources/v1/types/AgentV1CustomToThinkProvider.ts
 
 # src/api/resources/agent/resources/v1/types/AgentV1Settings.ts: backward-compat
 # patch for the AgentV1Settings.Agent namespace. The 2026-05-06 regen restructured
@@ -153,38 +144,6 @@ src/api/resources/listen/resources/v1/types/ListenV1Configure.ts
 # Swap to .bak before regen.
 src/api/resources/agent/resources/v1/types/AgentV1Settings.ts
 
-# src/api/types/DeepgramListenProviderV2.ts: the 2026-06-16 regen replaced the
-# `language_hint` (string | string[]) field with `language_hints?: string[]` and
-# dropped the `DeepgramListenProviderV2.LanguageHint` namespace type. The nested
-# AgentV1SettingsAgentContextListenProviderV2.LanguageHint alias and the
-# compat-aliases regression test still reference it, so we recreate the namespace
-# (declaration merge) in this generated file and freeze it. Mirrors the Python
-# SDK's DeepgramListenProviderV2LanguageHint shim. Also re-adds the deprecated
-# `language_hint` field (renamed to `language_hints` by the regen) as an optional
-# compat field so existing call sites keep compiling. Swap to .bak before regen.
-src/api/types/DeepgramListenProviderV2.ts
-
-# src/api/resources/listen/resources/v2/types/ListenV2CloseStream.ts: the 2026-06-16
-# regen corrected the `type` field to the literal "CloseStream" and dropped the
-# `ListenV2CloseStream.Type` namespace (which wrongly included "Finalize"/"KeepAlive"
-# copied from v1's control-message enum). We restore the `Type` namespace with ONLY
-# the valid "CloseStream" value so existing `ListenV2CloseStream.Type` references keep
-# compiling without resurrecting the invalid values. Swap to .bak before regen.
-src/api/resources/listen/resources/v2/types/ListenV2CloseStream.ts
-
-# NOTE: AgentV1SettingsAgentListenProvider.ts was UNFROZEN in the 2026-06-16 regen.
-# The generator now emits a type structurally equal to
-# AgentV1SettingsAgentContextListenProvider (verified by the Equals<> assertion in
-# tests/unit/compat-aliases.test.ts), so the hand-written alias is no longer needed
-# and Fern owns the file again.
-
-# biome.json: Fern's generator emits `"vcs": { "enabled": false }`, which makes
-# biome lint every tracked-or-untracked file under the repo — including the
-# `examples/browser/deepgram.js` bundle produced by `make browser-serve`, which
-# is .gitignored but not biome-ignored. We restore `useIgnoreFile: true` so the
-# generated browser artifact stays out of lint. Swap to .bak before regen.
-biome.json
-
 # src/api/resources/agent/resources/v1/types/AgentV1SettingsAgentContextListenProvider.ts:
 # the 2026-05-14 regen consolidated listen-provider sub-types into top-level
 # DeepgramListenProviderV1/V2 and dropped the nested
@@ -194,34 +153,6 @@ biome.json
 # Regression coverage in tests/unit/compat-aliases.test.ts.
 # Swap to .bak before regen.
 src/api/resources/agent/resources/v1/types/AgentV1SettingsAgentContextListenProvider.ts
-
-# src/Client.ts: the 2026-05-14 regen switched the `client.fetch()` passthrough
-# helper's default baseUrl from `base` (api.deepgram.com) to `agentRest`
-# (agent.deepgram.com) after the upstream spec introduced the new agentRest
-# slot. The passthrough is documented as the catch-all for endpoints not yet
-# supported in the SDK and should default to the canonical Deepgram REST host.
-# The auth callback also receives the resolved passthrough URL, so the
-# self-hosted missing-key guidance classifies the actual target rather than
-# the configured base URL. The default-base correction is a Fern generator
-# artifact that can be dropped when fixed upstream; the resolved-URL auth
-# hand-off is a permanent local patch and must be re-applied after every
-# regen. Regression coverage in tests/unit/self-hosted-auth-hint.test.ts.
-# Swap to .bak before regen.
-src/Client.ts
-
-# src/version.ts is the single source of truth for the SDK version. It carries the
-# inline `// x-release-please-version` marker and is the only file release-please
-# updates for the version (see .github/release-please-config.json extra-files).
-# Fern emits it without the marker, so we freeze it to preserve the marker.
-# Swap to .bak before regen.
-src/version.ts
-
-# src/BaseClient.ts is frozen only to keep its one-line patch deriving the SDK
-# version from src/version.ts (`import { SDK_VERSION }` + ``@deepgram/sdk/${SDK_VERSION}``)
-# instead of Fern's hardcoded version string — so the User-Agent never drifts and
-# the version lives in exactly one place. Re-apply that import patch after regen;
-# take all of Fern's other BaseClient changes. Swap to .bak before regen.
-src/BaseClient.ts
 
 # src/api/resources/agent/resources/v1/types/AgentV1UpdateListen.ts: the 2026-07-31
 # regen repointed `Listen.provider` from `DeepgramListenProviderV2` to the new
@@ -238,12 +169,13 @@ src/BaseClient.ts
 # Swap to .bak before regen.
 src/api/resources/agent/resources/v1/types/AgentV1UpdateListen.ts
 
-# src/api/types/SpeakV2Speed.ts: the 2026-09-07 regen corrected the speed type
-# to `number`, but dropped the named string constants shipped in 5.10.0. Retain
-# both forms so existing callers using SpeakV2Speed.One or numeric speeds compile.
-# Fern 3.98.4 also rewrites the public docs link in the generated JSDoc to a
-# site-relative path; retain its absolute URL for SDK consumers.
-src/api/types/SpeakV2Speed.ts
+# src/api/resources/listen/resources/v1/types/ListenV1Configure.ts: the AsyncAPI
+# description and live service accept `keyterms: null` to retain the current
+# keyterms, but the schema omits nullable and Fern emits string[] only. Preserve
+# the nullable field. Regression coverage in
+# tests/unit/listen-v1-control-messages.test.ts and regen-constraints.test.ts.
+# Swap to .bak before regen.
+src/api/resources/listen/resources/v1/types/ListenV1Configure.ts
 
 # src/api/resources/listen/resources/v2/client/Socket.ts: retain the ForceEndTurn
 # server-enablement caveat because deployments without the feature close the socket
@@ -251,31 +183,18 @@ src/api/types/SpeakV2Speed.ts
 # Swap to .bak before regen.
 src/api/resources/listen/resources/v2/client/Socket.ts
 
-# Fern 3.94.0 changes socket on() registrations to accumulate. Preserve v5's
-# replacement semantics and isolate user handler failures until the next major;
-# all continue exposing off().
-src/api/resources/agent/resources/v1/client/Socket.ts
-src/api/resources/listen/resources/v1/client/Socket.ts
-src/api/resources/speak/resources/v1/client/Socket.ts
-src/api/resources/speak/resources/v2/client/Socket.ts
+# src/api/resources/listen/resources/v2/types/ListenV2CloseStream.ts: the 2026-06-16
+# regen corrected the `type` field to the literal "CloseStream" and dropped the
+# `ListenV2CloseStream.Type` namespace (which wrongly included "Finalize"/"KeepAlive"
+# copied from v1's control-message enum). We restore the `Type` namespace with ONLY
+# the valid "CloseStream" value so existing `ListenV2CloseStream.Type` references keep
+# compiling without resurrecting the invalid values. Swap to .bak before regen.
+src/api/resources/listen/resources/v2/types/ListenV2CloseStream.ts
 
-# src/api/types/Deepgram.ts: the 2026-08-19 regen replaced the Early Access Flux TTS
-# voice roster with the GA catalog (deepgram-docs #1096, 2026-08-12). That added ~24
-# voices and dropped exactly one — `flux-renee-en`. Because Fern emits this enum as a
-# const object of NAMED members, the removal deletes the `Deepgram.Model.FluxReneeEn`
-# symbol, which is a compile break — and the voice was verified still synthesizing
-# normally on 2026-08-19 (`POST /v2/speak?model=flux-renee-en` -> 200 + audio; the
-# service never enumerated voices, so the GA cutover was docs/spec only with no
-# server-side change). We re-add the single member with an @deprecated tag and take
-# ALL of the generator's other voice additions unchanged. Drop this entry once the
-# voice is actually withdrawn server-side, or if the catalog re-lists it. Regression
-# coverage in tests/unit/regen-constraints.test.ts. Swap to .bak before regen.
-src/api/types/Deepgram.ts
-
-# src/api/types/SpeakV1Model.ts: the 2026-09-07 regen removed the released
-# Aura2PerseoIt named constant. Keep it as a deprecated source-compatibility
-# alias until the next major release, when its removal can be documented.
-src/api/types/SpeakV1Model.ts
+# src/api/resources/manage/resources/v1/resources/projects/resources/keys/client/Client.ts:
+# keep manage.v1.projects.keys.create(request?) source-compatible with older
+# callers that omit the request body. Swap to .bak before regen.
+src/api/resources/manage/resources/v1/resources/projects/resources/keys/client/Client.ts
 
 # src/api/resources/speak/resources/v1/resources/audio/types/AudioGenerateRequestModel.ts:
 # the 2026-09-07 regen removed the released Aura2PerseoIt named constant from
@@ -283,18 +202,82 @@ src/api/types/SpeakV1Model.ts
 # alias until the next major release. Covered by tests/unit/regen-constraints.test.ts.
 src/api/resources/speak/resources/v1/resources/audio/types/AudioGenerateRequestModel.ts
 
-# src/errors/DeepgramTimeoutError.ts: the 2026-08-19 regen re-parented this class from
-# `Error` to `DeepgramError`. That is arguably the better hierarchy — a timeout IS a
-# Deepgram error, and it is currently the one error type the SDK's own base class fails
-# to catch — but it is a SILENT breaking change: an ordered catch of the form
-# `if (e instanceof DeepgramError) {...} else if (e instanceof DeepgramTimeoutError) {...}`
-# stops reaching the timeout branch, and the timeout instead surfaces as an API error
-# with an undefined `statusCode`. Nothing fails at compile time. Reverted to
-# `extends Error` to keep this regen non-breaking. Drop this entry and take the
-# generator's version at the next major, where the change can be documented in the
-# migration guide. Regression coverage in tests/unit/error-handling.test.ts.
+# src/api/types/AgentThinkModelsV1Response.ts: the 2026-12-08 regen replaced the nested
+# `AgentThinkModelsV1Response.Models` / `Models.Item` namespace with the top-level
+# `AgentThinkModelsV1ResponseModelsItem` union (seven providers, adding nvidia and
+# deepgram). Widening the response type breaks 5.22.0 callers that handle providers
+# exhaustively, so keep `models` and the nested `Models.Item` on the five providers
+# shipped through 5.22.0 and leave the seven-provider union as the opt-in top-level type.
+# Switching the default is a next-major change. Regression coverage in
+# tests/unit/regen-constraints.test.ts. Swap to .bak before regen.
+src/api/types/AgentThinkModelsV1Response.ts
+
+# src/api/types/CreateKeyV1Request.ts: preserve the old exported
+# CreateKeyV1RequestOne alias alongside CreateKeyV1Request. Swap to .bak before
+# regen.
+src/api/types/CreateKeyV1Request.ts
+
+# src/api/types/DeepgramListenProviderV2.ts: the 2026-06-16 regen replaced the
+# `language_hint` (string | string[]) field with `language_hints?: string[]` and
+# dropped the `DeepgramListenProviderV2.LanguageHint` namespace type. The nested
+# AgentV1SettingsAgentContextListenProviderV2.LanguageHint alias and the
+# compat-aliases regression test still reference it, so we recreate the namespace
+# (declaration merge) in this generated file and freeze it. Mirrors the Python
+# SDK's DeepgramListenProviderV2LanguageHint shim. Also re-adds the deprecated
+# `language_hint` field (renamed to `language_hints` by the regen) as an optional
+# compat field so existing call sites keep compiling. Swap to .bak before regen.
+src/api/types/DeepgramListenProviderV2.ts
+
+# src/api/types/index.ts: the 2026-12-01 regen turned CreateKeyV1Request into a typed
+# request interface under manage.v1.projects and dropped the top-level
+# `export * from "./CreateKeyV1Request.js"`. Re-add the barrel export so the retained
+# Deepgram.CreateKeyV1Request / CreateKeyV1RequestOne aliases keep resolving. Swap to
+# .bak before regen.
+src/api/types/index.ts
+
+# src/api/types/SharedTopics.ts and SharedIntents.ts: retain deprecated results
+# wrapper properties and nested namespace paths alongside the generated direct
+# segments API. Swap to .bak before regen.
+src/api/types/SharedIntents.ts
+src/api/types/SharedTopics.ts
+
+# src/api/types/SpeakV1Model.ts: the 2026-09-07 regen removed the released
+# Aura2PerseoIt named constant. Keep it as a deprecated source-compatibility
+# alias until the next major release, when its removal can be documented.
+src/api/types/SpeakV1Model.ts
+
+# src/api/types/SpeakV2Speed.ts: the 2026-09-07 regen corrected the speed type
+# to `number`, but dropped the named string constants shipped in 5.10.0. Retain
+# both forms so existing callers using SpeakV2Speed.One or numeric speeds compile.
+# Fern 3.98.4 also rewrites the public docs link in the generated JSDoc to a
+# site-relative path; retain its absolute URL for SDK consumers.
+src/api/types/SpeakV2Speed.ts
+
+# src/BaseClient.ts is frozen only to keep its one-line patch deriving the SDK
+# version from src/version.ts (`import { SDK_VERSION }` + ``@deepgram/sdk/${SDK_VERSION}``)
+# instead of Fern's hardcoded version string — so the User-Agent never drifts and
+# the version lives in exactly one place. Re-apply that import patch after regen;
+# take all of Fern's other BaseClient changes. Swap to .bak before regen.
+src/BaseClient.ts
+
+# src/Client.ts: the 2026-05-14 regen switched the `client.fetch()` passthrough
+# helper's default baseUrl from `base` (api.deepgram.com) to `agentRest`
+# (agent.deepgram.com) after the upstream spec introduced the new agentRest
+# slot. The passthrough is documented as the catch-all for endpoints not yet
+# supported in the SDK and should default to the canonical Deepgram REST host.
+# The auth callback also receives the resolved passthrough URL, so the
+# self-hosted missing-key guidance classifies the actual target rather than
+# the configured base URL. The default-base correction is a Fern generator
+# artifact that can be dropped when fixed upstream; the resolved-URL auth
+# hand-off is a permanent local patch and must be re-applied after every
+# regen. Regression coverage in tests/unit/self-hosted-auth-hint.test.ts.
 # Swap to .bak before regen.
-src/errors/DeepgramTimeoutError.ts
+src/Client.ts
+
+# src/core/fetcher/getResponseBody.ts: preserve the non-enumerable legacy
+# SharedTopics/SharedIntents results facade while retaining the direct server shape.
+# Swap to .bak before regen.
+src/core/fetcher/getResponseBody.ts
 
 # src/core/fetcher/makePassthroughRequest.ts: the 2026-08-19 regen added an origin check
 # so `client.fetch()` stops sending credentials to an arbitrary host — a genuine
@@ -314,11 +297,6 @@ src/errors/DeepgramTimeoutError.ts
 # Swap to .bak before regen.
 src/core/fetcher/makePassthroughRequest.ts
 
-# src/core/fetcher/getResponseBody.ts: preserve the non-enumerable legacy
-# SharedTopics/SharedIntents results facade while retaining the direct server shape.
-# Swap to .bak before regen.
-src/core/fetcher/getResponseBody.ts
-
 # src/core/websocket/ws.ts: rejected-handshake details expose server response
 # headers through error callbacks. Redact Set-Cookie so callers cannot leak a
 # session cookie by logging the error. Also treats a 4xx handshake rejection
@@ -330,8 +308,28 @@ src/core/fetcher/getResponseBody.ts
 # Regression coverage in tests/unit/websocket/ws.test.ts. Swap to .bak before regen.
 src/core/websocket/ws.ts
 
-# src/api/types/SharedTopics.ts and SharedIntents.ts: retain deprecated results
-# wrapper properties and nested namespace paths alongside the generated direct
-# segments API. Swap to .bak before regen.
-src/api/types/SharedIntents.ts
-src/api/types/SharedTopics.ts
+# src/errors/DeepgramTimeoutError.ts: the 2026-08-19 regen re-parented this class from
+# `Error` to `DeepgramError`. That is arguably the better hierarchy — a timeout IS a
+# Deepgram error, and it is currently the one error type the SDK's own base class fails
+# to catch — but it is a SILENT breaking change: an ordered catch of the form
+# `if (e instanceof DeepgramError) {...} else if (e instanceof DeepgramTimeoutError) {...}`
+# stops reaching the timeout branch, and the timeout instead surfaces as an API error
+# with an undefined `statusCode`. Nothing fails at compile time. Reverted to
+# `extends Error` to keep this regen non-breaking. Drop this entry and take the
+# generator's version at the next major, where the change can be documented in the
+# migration guide. Regression coverage in tests/unit/error-handling.test.ts.
+# Swap to .bak before regen.
+src/errors/DeepgramTimeoutError.ts
+
+# src/version.ts is the single source of truth for the SDK version. It carries the
+# inline `// x-release-please-version` marker and is the only file release-please
+# updates for the version (see .github/release-please-config.json extra-files).
+# Fern emits it without the marker, so we freeze it to preserve the marker.
+# Swap to .bak before regen.
+src/version.ts
+
+# NOTE: AgentV1SettingsAgentListenProvider.ts was UNFROZEN in the 2026-06-16 regen.
+# The generator now emits a type structurally equal to
+# AgentV1SettingsAgentContextListenProvider (verified by the Equals<> assertion in
+# tests/unit/compat-aliases.test.ts), so the hand-written alias is no longer needed
+# and Fern owns the file again.
