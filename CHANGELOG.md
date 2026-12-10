@@ -5,7 +5,12 @@
 
 ### Features
 
-* **regen:** add flux tts voices and nvidia and deepgram think models ([#622](https://github.com/deepgram/deepgram-js-sdk/issues/622)) ([a71888c](https://github.com/deepgram/deepgram-js-sdk/commit/a71888cbe157572c408e3ed34d504fd6f8dd2285))
+* **regen:** add flux tts voices and nvidia and deepgram think models. **Flux TTS:** 105 new English Flux voice constants on `Deepgram.Model`; `FluxReneeEn` is no longer deprecated. **Voice Agent think models:** the `nvidia` and `deepgram` providers the API already returns are available through the new `Deepgram.AgentThinkModelsV1ResponseModelsItem` union. `AgentThinkModelsV1Response.models` and `Models.Item` keep their five-provider types, so existing code compiles unchanged. **Voice Agent input encodings:** `Flac`, `AmrNb`, `AmrWb`, `Opus`, `OggOpus`, `Speex` and `G729` are deprecated; the Voice Agent API rejects them with `UNPARSABLE_CLIENT_MESSAGE`. Use `linear16`, `linear32`, `alaw` or `mulaw`. The constants stay until the next major. ([#622](https://github.com/deepgram/deepgram-js-sdk/issues/622)) ([a71888c](https://github.com/deepgram/deepgram-js-sdk/commit/a71888cbe157572c408e3ed34d504fd6f8dd2285))
+
+
+### Bug Fixes
+
+* **regen:** file uploads whose filename contains characters outside ASCII (for example `日本.wav`) no longer throw `TypeError: Cannot convert argument to a ByteString`. Non-ASCII names are sent as an RFC 5987 `filename*` parameter with an ASCII fallback, and Latin-1 names such as `é` are now sent the same way instead of raw. ([#622](https://github.com/deepgram/deepgram-js-sdk/issues/622)) ([a71888c](https://github.com/deepgram/deepgram-js-sdk/commit/a71888cbe157572c408e3ed34d504fd6f8dd2285))
 
 ## [5.22.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.21.0...v5.22.0) (2026-12-09)
 
