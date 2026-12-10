@@ -444,8 +444,21 @@ describe("2026-07-09 regen constraints", () => {
             // @ts-expect-error the five-provider default must not list nvidia (that is what keeps this non-breaking)
             const notDefault: Item = { provider: "nvidia", id: "nvidia-model", name: "Nvidia" };
 
+            // 4. Index-signature assignability: 5.22.0 shipped inline object types, which are implicitly indexable.
+            // Named interfaces are not, so these fail with TS2322/TS2345 if `Models.Item` is rebuilt from them.
+            const asRecord: Record<string, unknown> = sample.models[0];
+            const asIndexed: { [k: string]: unknown } = sample.models[0];
+            const asStringRecord: Record<string, string> = sample.models[0];
+            const asRecordList: Record<string, unknown>[] = sample.models;
+            const takesRecord = (x: Record<string, unknown>): number => Object.keys(x).length;
+
             expect(nestedMatches).toBe(true);
             expect(responseMatches).toBe(true);
+            expect(asRecord.provider).toBe("open_ai");
+            expect(asIndexed.provider).toBe("open_ai");
+            expect(asStringRecord.provider).toBe("open_ai");
+            expect(asRecordList).toHaveLength(5);
+            expect(takesRecord(sample.models[0])).toBe(3);
             expect(sample.models.map(describeProvider)).toEqual(Object.keys(labels));
             expect(mine).toBe("open_ai");
             expect(mineList).toHaveLength(5);
