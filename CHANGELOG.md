@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.23.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.22.0...v5.23.0) (2026-12-10)
+
+
+### Features
+
+* **regen:** add flux tts voices and nvidia and deepgram think models ([#622](https://github.com/deepgram/deepgram-js-sdk/issues/622)) ([a71888c](https://github.com/deepgram/deepgram-js-sdk/commit/a71888cbe157572c408e3ed34d504fd6f8dd2285))
+
 ## [5.22.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.21.0...v5.22.0) (2026-12-09)
 
 
