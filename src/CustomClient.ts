@@ -1819,7 +1819,7 @@ async function createWebSocketConnection({
         options: {
             WebSocket: wsOptions.WebSocket,
             debug: debug ?? false,
-            maxRetries: reconnectAttempts ?? 30,
+            maxRetries: reconnect ? (reconnectAttempts ?? 30) : 0,
             startClosed: true,
             connectionTimeout:
                 connectionTimeoutInSeconds != null ? connectionTimeoutInSeconds * 1000 : DEFAULT_CONNECTION_TIMEOUT_MS,
