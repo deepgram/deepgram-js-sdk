@@ -540,7 +540,15 @@ export class ReconnectingWebSocket {
                 if (this._queryParameters && Object.keys(this._queryParameters).length > 0) {
                     const queryString = toQueryString(this._queryParameters, { arrayFormat: "repeat" });
                     if (queryString) {
-                        url = `${url}?${queryString}`;
+                        const hashIndex = url.indexOf("#");
+                        const urlWithoutHash = hashIndex === -1 ? url : url.slice(0, hashIndex);
+                        const hash = hashIndex === -1 ? "" : url.slice(hashIndex);
+                        const separator = urlWithoutHash.includes("?")
+                            ? urlWithoutHash.endsWith("?") || urlWithoutHash.endsWith("&")
+                                ? ""
+                                : "&"
+                            : "?";
+                        url = `${urlWithoutHash}${separator}${queryString}${hash}`;
                     }
                 }
                 this._ws = new WebSocket(url, this._protocols, options);
