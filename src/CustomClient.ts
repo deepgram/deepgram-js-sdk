@@ -736,7 +736,7 @@ function createAgentInjectingWebSocket(Base: any, agent: HttpAgent): any {
     };
 }
 
-class TransportWebSocketAdapter {
+class TransportWebSocketAdapter implements Pick<ReconnectingWebSocket, keyof ReconnectingWebSocket> {
     private _listeners: ReconnectingWebSocket.ListenersMap = {
         error: [],
         message: [],
@@ -750,6 +750,7 @@ class TransportWebSocketAdapter {
     private _closeCalled = false;
     private _terminalMessageSent = false;
     private _messageQueue: DeepgramTransportMessage[] = [];
+    private _openWaiters = new Set<() => void>();
     private _connectTimeout: ReturnType<typeof setTimeout> | undefined;
     private _uptimeTimeout: ReturnType<typeof setTimeout> | undefined;
     private _transport: DeepgramTransport | undefined;
@@ -854,6 +855,7 @@ class TransportWebSocketAdapter {
         this._shouldReconnect = false;
         this._clearConnectTimeout();
         this._clearUptimeTimeout();
+        this._notifyOpenWaiters();
         this._readyState = ReconnectingWebSocket.ReadyState.CLOSING;
 
         const transport = this._transport;
@@ -932,6 +934,59 @@ class TransportWebSocketAdapter {
     ): void {
         if (this._listeners[type]) {
             this._listeners[type] = this._listeners[type].filter((registered) => registered !== listener) as never;
+        }
+    }
+
+    /** Mirrors `ReconnectingWebSocket.waitForOpen()`, which the generated sockets delegate to. */
+    public waitForOpen(): Promise<void> {
+        if (this._readyState === ReconnectingWebSocket.ReadyState.OPEN) {
+            return Promise.resolve();
+        }
+        if (this._willNotOpen()) {
+            return Promise.reject(new Error("WebSocket closed before the connection was opened"));
+        }
+        return new Promise((resolve, reject) => {
+            const cleanup = () => {
+                this._openWaiters.delete(check);
+                this.removeEventListener("open", onOpen);
+                this.removeEventListener("error", onError);
+                this.removeEventListener("close", check);
+            };
+            const onOpen = () => {
+                cleanup();
+                resolve();
+            };
+            const onError = (event: websocketEvents.ErrorEvent) => {
+                cleanup();
+                reject(event);
+            };
+            // Deferred so that a reconnect triggered by the same close is accounted for first.
+            const check = () => {
+                queueMicrotask(() => {
+                    if (this._openWaiters.has(check) && this._willNotOpen()) {
+                        cleanup();
+                        reject(new Error("WebSocket closed before the connection was opened"));
+                    }
+                });
+            };
+            this._openWaiters.add(check);
+            this.addEventListener("open", onOpen);
+            this.addEventListener("error", onError);
+            this.addEventListener("close", check);
+        });
+    }
+
+    private _willNotOpen(): boolean {
+        return (
+            this._closeCalled ||
+            this._request.abortSignal?.aborted === true ||
+            this._readyState === ReconnectingWebSocket.ReadyState.CLOSED
+        );
+    }
+
+    private _notifyOpenWaiters(): void {
+        for (const waiter of [...this._openWaiters]) {
+            waiter();
         }
     }
 
