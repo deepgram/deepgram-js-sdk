@@ -68,14 +68,16 @@ audioStream.on("end", () => {
 
 ## Key parameters / API surface
 
-- Connect args from `src/api/resources/listen/resources/v2/client/Client.ts`: `model`, `encoding`, `sample_rate`, `eager_eot_threshold`, `eot_threshold`, `eot_timeout_ms`, `keyterm`, `tag`, `mip_opt_out`.
+- Connect args from `src/api/resources/listen/resources/v2/client/Client.ts`: `model`, `encoding`, `sample_rate`, `language_hint`, `eager_eot_threshold`, `eot_threshold`, `eot_timeout_ms`, `keyterm`, `tag`, `mip_opt_out`.
 - Socket methods from `src/api/resources/listen/resources/v2/client/Socket.ts`: `sendMedia(...)`, `sendCloseStream(...)`, `sendListenV2Configure(...)`, `waitForOpen()`.
 - Custom wrapper additions from `src/CustomClient.ts`: `createConnection(...)` alias and Node-only `ping(...)` helper.
 
 ## Limitations
 
-- The current generated `ListenV2Model` type only exposes `"flux-general-en"`.
-- Product docs mention broader Flux capabilities, but `flux-general-multi` / `language_hint` are **not** surfaced in this repo's generated types today.
+- `ListenV2Model` exposes the bare names `flux-general-en` and `flux-general-multi`, plus versioned names that pin an exact model: `flux-general-en-v1.0`, `flux-general-en-v1.5`, `flux-general-multi-v1.0`, `flux-general-multi-v1.5`. The type stays open (`| string`).
+- A bare name uses the current default version. Read `model_info` on the `Connected` message to see which versioned model served the stream.
+- Only the bare names and those exact versions are accepted. Shorter forms such as `flux-general-en-v1` are rejected with a `400`.
+- Versioned names are rejected with a `400` ("Requested model ... is not available") on deployments where versioned Flux models are not yet live. Fall back to the bare name.
 
 ## API reference (layered)
 
@@ -91,7 +93,7 @@ audioStream.on("end", () => {
 ## Gotchas
 
 1. **There is no REST path here.** This skill is `/v2/listen` WebSocket only.
-2. **Current repo typing only allows `flux-general-en`.** Treat multilingual Flux support as a product capability not yet reflected in this SDK surface.
+2. **Pin a version only when you need reproducibility.** Bare names (`flux-general-en`, `flux-general-multi`) track the default version. Versioned names (`flux-general-en-v1.5`) pin one. For multilingual audio use `flux-general-multi` with `language_hint` at connect time, or `language_hints` in `sendListenV2Configure(...)`.
 3. **Close with `sendCloseStream`, not `sendFinalize`.** Finalize is the v1 pattern.
 4. **`ping()` is Node-only.** `src/CustomClient.ts` throws in browsers because browser WS ping frames are not user-exposed.
 5. **`createConnection()` is lazy.** Call `connect()` after registering handlers.
