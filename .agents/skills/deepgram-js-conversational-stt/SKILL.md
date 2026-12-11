@@ -68,8 +68,8 @@ audioStream.on("end", () => {
 
 ## Key parameters / API surface
 
-- Connect args from `src/api/resources/listen/resources/v2/client/Client.ts`: `model`, `encoding`, `sample_rate`, `language_hint`, `eager_eot_threshold`, `eot_threshold`, `eot_timeout_ms`, `keyterm`, `tag`, `mip_opt_out`.
-- Socket methods from `src/api/resources/listen/resources/v2/client/Socket.ts`: `sendMedia(...)`, `sendCloseStream(...)`, `sendListenV2Configure(...)`, `waitForOpen()`.
+- Connect args from `src/api/resources/listen/resources/v2/client/Client.ts`: `model`, `encoding`, `sample_rate`, `language_hint`, `eager_eot_threshold`, `eot_threshold`, `eot_timeout_ms`, `keyterm`, `profanity_filter`, `numerals`, `redact`, `redact_usage`, `tag`, `mip_opt_out`.
+- Socket methods from `src/api/resources/listen/resources/v2/client/Socket.ts`: `sendMedia(...)`, `sendCloseStream(...)`, `sendForceEndTurn(...)`, `sendConfigure(...)`, `waitForOpen()`.
 - Custom wrapper additions from `src/CustomClient.ts`: `createConnection(...)` alias and Node-only `ping(...)` helper.
 
 ## Limitations
@@ -93,7 +93,7 @@ audioStream.on("end", () => {
 ## Gotchas
 
 1. **There is no REST path here.** This skill is `/v2/listen` WebSocket only.
-2. **Pin a version only when you need reproducibility.** Bare names (`flux-general-en`, `flux-general-multi`) track the default version. Versioned names (`flux-general-en-v1.5`) pin one. For multilingual audio use `flux-general-multi` with `language_hint` at connect time, or `language_hints` in `sendListenV2Configure(...)`.
+2. **Pin a version only when you need reproducibility.** Bare names (`flux-general-en`, `flux-general-multi`) track the default version. Versioned names (`flux-general-en-v1.5`) pin one. For multilingual audio use `flux-general-multi` with `language_hint` at connect time, or `language_hints` in `sendConfigure(...)`.
 3. **Close with `sendCloseStream`, not `sendFinalize`.** Finalize is the v1 pattern.
 4. **`ping()` is Node-only.** `src/CustomClient.ts` throws in browsers because browser WS ping frames are not user-exposed.
 5. **`createConnection()` is lazy.** Call `connect()` after registering handlers.
