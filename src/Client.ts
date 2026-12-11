@@ -19,13 +19,6 @@ export declare namespace DeepgramClient {
     export interface RequestOptions extends BaseRequestOptions {}
 }
 
-type TargetAwareAuthProvider = core.AuthProvider & {
-    getAuthRequest(arg?: {
-        endpointMetadata?: core.EndpointMetadata;
-        targetBaseUrl?: string;
-    }): Promise<core.AuthRequest>;
-};
-
 export class DeepgramClient {
     protected readonly _options: NormalizedClientOptionsWithAuth<DeepgramClient.Options>;
     protected _agent: AgentClient | undefined;
@@ -98,20 +91,15 @@ export class DeepgramClient {
                         const env = await core.Supplier.get(this._options.environment);
                         return typeof env === "string"
                             ? env
-                            : ((env as Record<string, string>)?.base ??
-                                  environments.DeepgramEnvironment.Production.base);
+                            : ((env as Record<string, string>)?.agentRest ??
+                                  environments.DeepgramEnvironment.Production.agentRest);
                     }),
                 headers: this._options.headers,
                 timeoutInSeconds: this._options.timeoutInSeconds,
                 maxRetries: this._options.maxRetries,
                 fetch: this._options.fetch,
                 logging: this._options.logging,
-                getAuthHeaders: async (targetUrl) =>
-                    (
-                        await (this._options.authProvider as TargetAwareAuthProvider).getAuthRequest({
-                            targetBaseUrl: targetUrl,
-                        })
-                    ).headers,
+                getAuthHeaders: async () => (await this._options.authProvider.getAuthRequest()).headers,
             },
             requestOptions,
         );
