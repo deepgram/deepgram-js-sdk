@@ -15,6 +15,18 @@ const getGlobalWebSocket = (): WebSocket | undefined => {
 };
 
 /**
+ * Appends a serialized query string to a URL, using '&' when a query string is
+ * already present and preserving any trailing fragment.
+ */
+const appendQueryString = (url: string, queryString: string): string => {
+    const hashIndex = url.indexOf("#");
+    const base = hashIndex === -1 ? url : url.slice(0, hashIndex);
+    const hash = hashIndex === -1 ? "" : url.slice(hashIndex);
+    const separator = base.includes("?") ? (base.endsWith("?") || base.endsWith("&") ? "" : "&") : "?";
+    return `${base}${separator}${queryString}${hash}`;
+};
+
+/**
  * Returns true if given argument looks like a WebSocket class
  */
 const isWebSocket = (w: any) => typeof w !== "undefined" && !!w && w.CLOSING === 2;
@@ -540,7 +552,7 @@ export class ReconnectingWebSocket {
                 if (this._queryParameters && Object.keys(this._queryParameters).length > 0) {
                     const queryString = toQueryString(this._queryParameters, { arrayFormat: "repeat" });
                     if (queryString) {
-                        url = `${url}?${queryString}`;
+                        url = appendQueryString(url, queryString);
                     }
                 }
                 this._ws = new WebSocket(url, this._protocols, options);
