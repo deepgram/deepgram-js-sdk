@@ -50,6 +50,7 @@ const WEBSOCKET_OPTION_KEYS = new Set([
     "shouldReconnect",
     "queryParams",
     "agent",
+    "keepAliveIntervalMs",
 ]);
 
 // ws for Node.js - loaded lazily to support CJS, ESM, and browser builds.
@@ -271,12 +272,15 @@ type HttpAgent = import("node:http").Agent;
 /** Optional Node.js HTTP agent for a streaming WebSocket connection. */
 export type WebSocketAgentArg = { agent?: HttpAgent };
 
+/** Optional interval for automatic KeepAlive messages on supported streaming sockets. */
+export type KeepAliveIntervalArg = { keepAliveIntervalMs?: number };
+
 export type AgentV1ConnectionArgs = Omit<AgentV1Client.ConnectArgs, "Authorization"> & {
     Authorization?: string;
-} & WebSocketAgentArg;
+} & WebSocketAgentArg & KeepAliveIntervalArg;
 export type ListenV1ConnectionArgs = Omit<ListenV1Client.ConnectArgs, "Authorization"> & {
     Authorization?: string;
-} & WebSocketAgentArg;
+} & WebSocketAgentArg & KeepAliveIntervalArg;
 export type ListenV2ConnectionArgs = Omit<ListenV2Client.ConnectArgs, "Authorization" | "keyterm"> & {
     Authorization?: string;
     keyterm?: string | string[];
@@ -1848,6 +1852,39 @@ async function createWebSocketConnection({
  * consistent behavior across Fern regenerations and allows us to customize
  * connection setup, authentication, and header handling.
  */
+function installAutomaticKeepAlive(socket: AgentV1Socket | ListenV1Socket, intervalMs?: number): void {
+    if (intervalMs == null) {
+        return;
+    }
+    if (!Number.isFinite(intervalMs) || intervalMs <= 0) {
+        throw new RangeError("keepAliveIntervalMs must be a positive finite number");
+    }
+
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const stop = () => {
+        if (timer != null) {
+            clearInterval(timer);
+            timer = undefined;
+        }
+    };
+    const start = () => {
+        stop();
+        timer = setInterval(() => {
+            if (socket.readyState !== ReconnectingWebSocket.ReadyState.OPEN) {
+                stop();
+                return;
+            }
+            socket.sendKeepAlive({ type: "KeepAlive" });
+        }, intervalMs);
+    };
+
+    socket.socket.addEventListener("open", start);
+    socket.socket.addEventListener("close", stop);
+    if (socket.readyState === ReconnectingWebSocket.ReadyState.OPEN) {
+        start();
+    }
+}
+
 class WrappedAgentV1Client extends AgentV1Client {
     public async connect(args: AgentV1ConnectionArgs = {}): Promise<AsyncIterableAgentV1Socket> {
         const {
@@ -1859,6 +1896,7 @@ class WrappedAgentV1Client extends AgentV1Client {
             abortSignal,
             shouldReconnect,
             agent,
+            keepAliveIntervalMs,
         } = args;
 
         const socket = await createWebSocketConnection({
@@ -1877,7 +1915,9 @@ class WrappedAgentV1Client extends AgentV1Client {
             agent,
         });
 
-        return new WrappedAgentV1Socket({ socket });
+        const wrappedSocket = new WrappedAgentV1Socket({ socket });
+        installAutomaticKeepAlive(wrappedSocket, keepAliveIntervalMs);
+        return wrappedSocket;
     }
 
     /**
@@ -1984,6 +2024,7 @@ class WrappedListenV1Client extends ListenV1Client {
             abortSignal,
             shouldReconnect,
             agent,
+            keepAliveIntervalMs,
         } = args;
         const socket = await createWebSocketConnection({
             options: this._options,
@@ -2001,7 +2042,9 @@ class WrappedListenV1Client extends ListenV1Client {
             agent,
         });
 
-        return new WrappedListenV1Socket({ socket });
+        const wrappedSocket = new WrappedListenV1Socket({ socket });
+        installAutomaticKeepAlive(wrappedSocket, keepAliveIntervalMs);
+        return wrappedSocket;
     }
 
     /**
