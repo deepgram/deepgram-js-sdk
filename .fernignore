@@ -304,7 +304,8 @@ src/core/fetcher/makePassthroughRequest.ts
 # retried up to 30 times per socket, turning a rate limit into a retry storm.
 # Network errors, timeouts, 5xx, 408 and 425 still retry. This is an SDK
 # retry-policy choice the generated socket lacks; raise it with Fern so the
-# patch can be dropped if the generator adopts it.
+# patch can be dropped if the generator adopts it. bufferedAmount also counts
+# queued strings in UTF-8 bytes, like a native socket.
 # Regression coverage in tests/unit/websocket/ws.test.ts. Swap to .bak before regen.
 src/core/websocket/ws.ts
 
