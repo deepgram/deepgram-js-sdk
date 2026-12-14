@@ -75,7 +75,7 @@ audioStream.on("end", () => {
 ## Limitations
 
 - `ListenV2Model` exposes the bare names `flux-general-en` and `flux-general-multi`, plus versioned names that pin an exact model: `flux-general-en-v1.0`, `flux-general-en-v1.5`, `flux-general-multi-v1.0`, `flux-general-multi-v1.5`. The type stays open (`| string`).
-- A bare name uses the current default version. Read `model_info` on the `Connected` message to see which versioned model served the stream.
+- Pass a bare name such as `flux-general-en` and Deepgram resolves it to a specific version, which is not necessarily the newest. Pass a versioned name such as `flux-general-en-v1.5` to pin one. Read `model_info` on the `Connected` message to see which version served the stream.
 - Only the bare names and those exact versions are accepted. Shorter forms such as `flux-general-en-v1` are rejected with a `400`.
 - Versioned names return a `400` (`Requested model ... is not available`) until versioned Flux models are live on your deployment. On that `400`, retry with the bare name. Once versioned models are live, a bare-name connection reports a versioned name in `model_info[].name`; until then it reports the bare name. Use that to tell whether your deployment has them.
 
@@ -93,7 +93,7 @@ audioStream.on("end", () => {
 ## Gotchas
 
 1. **There is no REST path here.** This skill is `/v2/listen` WebSocket only.
-2. **Pin a version only when you need reproducibility.** Bare names (`flux-general-en`, `flux-general-multi`) track the default version. Versioned names (`flux-general-en-v1.5`) pin one. For multilingual audio use `flux-general-multi` with `language_hint` at connect time, or `language_hints` in `sendConfigure(...)`.
+2. **Pin a version only when you need reproducibility.** Bare names (`flux-general-en`, `flux-general-multi`) resolve to whichever version Deepgram assigns, which can change over time and is not necessarily the newest. Versioned names (`flux-general-en-v1.5`) pin one. For multilingual audio use `flux-general-multi` with `language_hint` at connect time, or `language_hints` in `sendConfigure(...)`.
 3. **Close with `sendCloseStream`, not `sendFinalize`.** Finalize is the v1 pattern.
 4. **`ping()` is Node-only.** `src/CustomClient.ts` throws in browsers because browser WS ping frames are not user-exposed.
 5. **`createConnection()` is lazy.** Call `connect()` after registering handlers.
