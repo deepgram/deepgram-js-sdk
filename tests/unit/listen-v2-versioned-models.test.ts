@@ -83,11 +83,16 @@ describe("listen v2 versioned Flux models", () => {
         expect(future).toBe("flux-general-en-v2.0");
     });
 
-    it("sends a versioned model name unchanged in the model query parameter", async () => {
-        const { request } = await openSocket(Deepgram.ListenV2Model.FluxGeneralEnV15);
+    it.each([
+        Deepgram.ListenV2Model.FluxGeneralEnV10,
+        Deepgram.ListenV2Model.FluxGeneralEnV15,
+        Deepgram.ListenV2Model.FluxGeneralMultiV10,
+        Deepgram.ListenV2Model.FluxGeneralMultiV15,
+    ])("sends %s unchanged in the model query parameter", async (model) => {
+        const { request } = await openSocket(model);
 
-        expect(request()?.queryParams.model).toBe("flux-general-en-v1.5");
-        expect(new URL(request()?.url ?? "").searchParams.get("model")).toBe("flux-general-en-v1.5");
+        expect(request()?.queryParams.model).toBe(model);
+        expect(new URL(request()?.url ?? "").searchParams.get("model")).toBe(model);
     });
 
     it("surfaces model_info from the Connected message", async () => {

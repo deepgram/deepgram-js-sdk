@@ -69,7 +69,7 @@ audioStream.on("end", () => {
 ## Key parameters / API surface
 
 - Connect args from `src/api/resources/listen/resources/v2/client/Client.ts`: `model`, `encoding`, `sample_rate`, `language_hint`, `eager_eot_threshold`, `eot_threshold`, `eot_timeout_ms`, `keyterm`, `profanity_filter`, `numerals`, `redact`, `redact_usage`, `tag`, `mip_opt_out`.
-- Socket methods from `src/api/resources/listen/resources/v2/client/Socket.ts`: `sendMedia(...)`, `sendCloseStream(...)`, `sendForceEndTurn(...)`, `sendConfigure(...)`, `waitForOpen()`.
+- Socket methods from `src/api/resources/listen/resources/v2/client/Socket.ts`: `on(...)`, `off(...)`, `connect()`, `waitForOpen()`, `sendMedia(...)`, `sendCloseStream(...)`, `sendConfigure(...)`, `sendForceEndTurn(...)` (requires server-side enablement; deployments without it return `UNPARSABLE_CLIENT_MESSAGE` and close the socket), `close()`.
 - Custom wrapper additions from `src/CustomClient.ts`: `createConnection(...)` alias and Node-only `ping(...)` helper.
 
 ## Limitations
@@ -77,7 +77,7 @@ audioStream.on("end", () => {
 - `ListenV2Model` exposes the bare names `flux-general-en` and `flux-general-multi`, plus versioned names that pin an exact model: `flux-general-en-v1.0`, `flux-general-en-v1.5`, `flux-general-multi-v1.0`, `flux-general-multi-v1.5`. The type stays open (`| string`).
 - A bare name uses the current default version. Read `model_info` on the `Connected` message to see which versioned model served the stream.
 - Only the bare names and those exact versions are accepted. Shorter forms such as `flux-general-en-v1` are rejected with a `400`.
-- Versioned names are rejected with a `400` ("Requested model ... is not available") on deployments where versioned Flux models are not yet live. Fall back to the bare name.
+- Versioned names return a `400` (`Requested model ... is not available`) until versioned Flux models are live on your deployment. On that `400`, retry with the bare name. Once versioned models are live, a bare-name connection reports a versioned name in `model_info[].name`; until then it reports the bare name. Use that to tell whether your deployment has them.
 
 ## API reference (layered)
 
@@ -97,7 +97,10 @@ audioStream.on("end", () => {
 3. **Close with `sendCloseStream`, not `sendFinalize`.** Finalize is the v1 pattern.
 4. **`ping()` is Node-only.** `src/CustomClient.ts` throws in browsers because browser WS ping frames are not user-exposed.
 5. **`createConnection()` is lazy.** Call `connect()` after registering handlers.
-6. **The example explicitly warns about access/availability.** A 400 may mean your account or endpoint is not enabled yet, not that your socket code is wrong.
+6. **A 400 has three common causes, none of them your socket code.**
+   - Account or endpoint not enabled for Flux.
+   - A versioned name before versioned Flux models are live on your deployment: `Requested model 'flux-general-en-v1.0' is not available. You could try the 'flux-general-en' model.` Retry with the bare name.
+   - A malformed version such as `flux-general-en-v1`: `INVALID_QUERY_PARAMETER` with `Invalid version 'v1'. Expected a version such as "v1.5"`. Use a full version (`-v1.0`, `-v1.5`) or the bare name.
 7. **Omit `encoding` for containerized audio.** Keep it for raw PCM/Opus streams.
 
 ## Example files in this repo
