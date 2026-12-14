@@ -1491,7 +1491,10 @@ function installAsyncIteration(socket: object): void {
         state.activeIterator = false;
         state.queue = [];
         state.queuedBytes = 0;
-        state.failure = error;
+        // Save the error for the next read only if no pending read will receive it.
+        if (state.waiting.length === 0) {
+            state.failure = error;
+        }
         while (state.waiting.length > 0) {
             state.waiting.shift()?.reject(error);
         }
