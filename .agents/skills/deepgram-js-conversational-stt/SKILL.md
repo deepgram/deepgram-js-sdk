@@ -99,8 +99,8 @@ audioStream.on("end", () => {
 5. **`createConnection()` is lazy.** Call `connect()` after registering handlers.
 6. **A 400 has three common causes, none of them your socket code.**
    - Account or endpoint not enabled for Flux.
-   - A versioned name before versioned Flux models are live on your deployment: `Requested model 'flux-general-en-v1.0' is not available. You could try the 'flux-general-en' model.` Retry with the bare name.
-   - A malformed version such as `flux-general-en-v1`: `INVALID_QUERY_PARAMETER` with `Invalid version 'v1'. Expected a version such as "v1.5"`. Use a full version (`-v1.0`, `-v1.5`) or the bare name.
+   - A versioned name before versioned Flux models are live on your deployment. `err_code` is the literal string `Bad Request`; `err_msg` is `Bad Request: Requested model 'flux-general-en-v1.0' is not available. You could try the 'flux-general-en' model.` Retry with the bare name.
+   - A malformed version such as `flux-general-en-v1`. `err_code` is `INVALID_QUERY_PARAMETER`; `err_msg` is `Failed to deserialize query parameters: Invalid version 'v1'. Expected a version such as "v1.5"`. Use a full version (`-v1.0`, `-v1.5`) or the bare name.
 7. **Omit `encoding` for containerized audio.** Keep it for raw PCM/Opus streams.
 
 ## Example files in this repo
