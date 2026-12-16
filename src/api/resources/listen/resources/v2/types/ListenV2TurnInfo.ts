@@ -45,7 +45,7 @@ export interface ListenV2TurnInfo {
     trigger?: string | undefined;
     /**
      * Detected languages sorted by descending frequency in the
-     * transcript. Only present when the flux-general-multi model
+     * transcript. Only present when a Flux Multilingual model
      * detects languages in the audio.
      */
     languages?: string[] | undefined;
@@ -86,6 +86,11 @@ export namespace ListenV2TurnInfo {
             start?: number | undefined;
             /** The end time of the word */
             end?: number | undefined;
+            /**
+             * The language code attributed to this word. Only present when
+             * `flux-general-multi-v1.5` serves the stream.
+             */
+            language?: string | undefined;
         }
     }
 }

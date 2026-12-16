@@ -840,7 +840,7 @@ await client.manage.v1.projects.keys.create("123456-7890-1234-5678-901234", {
 <dl>
 <dd>
 
-**request:** `Deepgram.CreateKeyV1Request` (accepts any body in v5; for compile-time checking, type your body as `Deepgram.manage.v1.projects.CreateKeyV1Request`) 
+**request:** `Deepgram.manage.v1.projects.CreateKeyV1Request` 
     
 </dd>
 </dl>
