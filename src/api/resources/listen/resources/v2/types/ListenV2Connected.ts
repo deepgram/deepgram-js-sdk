@@ -11,4 +11,24 @@ export interface ListenV2Connected {
      * `TurnInfo` messages.
      */
     sequence_id: number;
+    /**
+     * The models serving this request. When you request a bare model name,
+     * such as `flux-general-en`, this reports the exact versioned model
+     * that served the stream. This field is omitted when no model
+     * information is available.
+     */
+    model_info?: ListenV2Connected.ModelInfo.Item[] | undefined;
+}
+
+export namespace ListenV2Connected {
+    export type ModelInfo = ModelInfo.Item[];
+
+    export namespace ModelInfo {
+        export interface Item {
+            /** The unique identifier of the model */
+            uuid: string;
+            /** The resolved model name, including its version, such as `flux-general-en-v1.0` */
+            name: string;
+        }
+    }
 }

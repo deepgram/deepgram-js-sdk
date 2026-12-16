@@ -25,6 +25,7 @@
         "tests/unit/regen-2026-12-01.test.ts",
         "tests/unit/topics-intents-compat.test.ts",
         "tests/unit/latency-report-stt-compat.test.ts",
+        "tests/unit/listen-v2-versioned-models.test.ts",
         "tests/unit/async-iteration-types.test.ts",
         "tests/manual/flux-tts-controls.ts"
     ],
