@@ -9,7 +9,8 @@ import {
 
 /**
  * Pins the versioned Flux STT model names and the `Connected.model_info` field added in
- * the 2026-12-11 regen (deepgram-docs#1415).
+ * the 2026-12-11 regen (deepgram-docs#1415), and the per-word `TurnInfo.words[].language`
+ * field added in the 2026-12-16 regen (deepgram-docs#1452).
  *
  * - `ListenV2Model` gained four versioned names alongside the bare ones. The type must stay
  *   open (`| string`) so names published after this SDK release still compile.
@@ -17,9 +18,13 @@ import {
  *   construct or mock `Connected` objects (the same constraint as
  *   `AgentV1ConversationText.conversational_behavior`). The type assertions below fail
  *   `make typecheck-tests` if a regen flips it to required.
+ * - `ListenV2TurnInfo.Words.Item.language` is optional for the same reason, and because the
+ *   server sends it only when `flux-general-multi-v1.5` serves the stream.
  */
 
 type Connected = Deepgram.listen.v2.ListenV2Connected;
+type TurnInfo = Deepgram.listen.v2.ListenV2TurnInfo;
+type Word = Deepgram.listen.v2.ListenV2TurnInfo.Words.Item;
 
 class FakeTransport implements DeepgramTransport {
     private openListener?: () => void;
@@ -129,5 +134,49 @@ describe("listen v2 versioned Flux models", () => {
 
         expect(withoutInfo.model_info).toBeUndefined();
         expect(withInfo.model_info?.[0]?.name).toBe("flux-general-en-v1.5");
+    });
+
+    it("surfaces per-word language from TurnInfo", async () => {
+        const { socket, transport } = await openSocket(Deepgram.ListenV2Model.FluxGeneralMultiV15);
+        let turn: TurnInfo | undefined;
+        socket.on("message", (message) => {
+            if (message.type === "TurnInfo") {
+                turn = message;
+            }
+        });
+
+        transport.emitMessage(
+            JSON.stringify({
+                type: "TurnInfo",
+                request_id: "req-1",
+                sequence_id: 3,
+                event: "EndOfTurn",
+                turn_index: 0,
+                audio_window_start: 0,
+                audio_window_end: 1.2,
+                transcript: "No recuerdo mi password.",
+                words: [
+                    { word: "No", confidence: 0.98, start: 0, end: 0.2, language: "es" },
+                    { word: "recuerdo", confidence: 0.97, start: 0.2, end: 0.6, language: "es" },
+                    { word: "mi", confidence: 0.96, start: 0.6, end: 0.7, language: "es" },
+                    { word: "password.", confidence: 0.95, start: 0.7, end: 1.1, language: "en" },
+                ],
+                end_of_turn_confidence: 0.9,
+                trigger: "model",
+                languages: ["es", "en"],
+            }),
+        );
+
+        expect(turn?.words.map((w) => w.language)).toEqual(["es", "es", "es", "en"]);
+    });
+
+    it("keeps words[].language optional", () => {
+        // Compiles only while language is optional: v1.0 and English models never send it,
+        // and v5 callers build word objects without it.
+        const withoutLanguage: Word = { word: "hello", confidence: 0.99, start: 0, end: 0.3 };
+        const withLanguage: Word = { ...withoutLanguage, language: "en" };
+
+        expect(withoutLanguage.language).toBeUndefined();
+        expect(withLanguage.language).toBe("en");
     });
 });
