@@ -20,6 +20,7 @@ const getGlobalWebSocket = (): WebSocket | undefined => {
 const isWebSocket = (w: any) => typeof w !== "undefined" && !!w && w.CLOSING === 2;
 
 const MAX_HANDSHAKE_REJECTION_BODY_LENGTH = 1000;
+const SENSITIVE_HANDSHAKE_HEADERS = new Set(["set-cookie"]);
 
 type EmitterListener = (...args: unknown[]) => void;
 
@@ -56,6 +57,10 @@ const normalizeHandshakeHeaders = (rawHeaders: unknown): Record<string, string> 
         return headers;
     }
     for (const [name, value] of Object.entries(rawHeaders)) {
+        if (SENSITIVE_HANDSHAKE_HEADERS.has(name.toLowerCase())) {
+            headers[name] = "[REDACTED]";
+            continue;
+        }
         if (typeof value === "string") {
             headers[name] = value;
         } else if (Array.isArray(value)) {
@@ -126,6 +131,12 @@ export declare namespace ReconnectingWebSocket {
 }
 
 const NORMAL_CLOSURE_CODE = 1000;
+
+/** 4xx statuses a retry can still clear. Every other 4xx handshake rejection is terminal. */
+const TRANSIENT_HANDSHAKE_STATUSES = new Set([408, 425]);
+
+const isTerminalHandshakeStatus = (statusCode: number | undefined): boolean =>
+    statusCode != null && statusCode >= 400 && statusCode < 500 && !TRANSIENT_HANDSHAKE_STATUSES.has(statusCode);
 
 const defaultShouldReconnect = (event: Events.CloseEvent): boolean => event.code !== NORMAL_CLOSURE_CODE;
 
@@ -667,6 +678,16 @@ export class ReconnectingWebSocket {
 
     private _handleError = (event: Events.ErrorEvent) => {
         this._debug("error event", event.message);
+        // A 4xx handshake rejection is terminal here. A 400, 401 or 403 (bad request, bad
+        // credentials, unknown model) cannot succeed on retry with the same request, and retrying
+        // a 429 without backoff adds load to a limit already reached — a concurrency-limit 429
+        // clears once another stream ends, so the caller should call connect() again after a
+        // backoff rather than have the socket retry immediately. Network errors, timeouts, 5xx
+        // rejections and the transient 408 (Request Timeout) and 425 (Too Early) still retry.
+        // Browsers expose no handshake status, so this applies to Node only.
+        if (isTerminalHandshakeStatus(event.statusCode)) {
+            this._shouldReconnect = false;
+        }
         this._disconnect(undefined, event.message === "TIMEOUT" ? "timeout" : undefined);
 
         if (this.onerror) {
