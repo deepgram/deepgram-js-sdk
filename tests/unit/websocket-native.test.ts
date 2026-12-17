@@ -80,6 +80,148 @@ describe("native websocket connections (no transportFactory)", () => {
             expect(authorizationOf(socket)).toBe("Token secret");
         }
     });
+
+    describe("reconnect: false", () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.clearAllTimers();
+            vi.useRealTimers();
+        });
+
+        function createFakeWebSocketClass() {
+            const instances: Array<{
+                readyState: number;
+                binaryType: string;
+                emit: (type: string, event?: unknown) => void;
+            }> = [];
+
+            class FakeWebSocket {
+                public static readonly CONNECTING = 0;
+                public static readonly OPEN = 1;
+                public static readonly CLOSING = 2;
+                public static readonly CLOSED = 3;
+
+                public readyState = FakeWebSocket.CONNECTING;
+                public binaryType = "blob";
+                private readonly listeners = new Map<string, Set<(event: unknown) => void>>();
+
+                constructor() {
+                    instances.push(this);
+                }
+
+                public addEventListener(type: string, listener: (event: unknown) => void): void {
+                    let set = this.listeners.get(type);
+                    if (!set) {
+                        set = new Set();
+                        this.listeners.set(type, set);
+                    }
+                    set.add(listener);
+                }
+
+                public removeEventListener(type: string, listener: (event: unknown) => void): void {
+                    this.listeners.get(type)?.delete(listener);
+                }
+
+                public close(): void {
+                    this.readyState = FakeWebSocket.CLOSED;
+                }
+
+                public emit(type: string, event: unknown = {}): void {
+                    if (type === "open") {
+                        this.readyState = FakeWebSocket.OPEN;
+                    } else if (type === "close") {
+                        this.readyState = FakeWebSocket.CLOSED;
+                    }
+                    for (const listener of [...(this.listeners.get(type) ?? [])]) {
+                        listener(event);
+                    }
+                }
+            }
+
+            return { FakeWebSocket, instances };
+        }
+
+        function getInternalOptions(socket: { socket: ReconnectingWebSocket }): {
+            WebSocket?: unknown;
+            maxRetries?: number;
+        } {
+            return (socket.socket as unknown as { _options: { WebSocket?: unknown; maxRetries?: number } })._options;
+        }
+
+        it("disables automatic retries when client reconnect is false", async () => {
+            const { FakeWebSocket, instances } = createFakeWebSocketClass();
+            const client = new DeepgramClient({ apiKey: "secret", reconnect: false });
+            const socket = await client.listen.v1.createConnection({ model: "nova-3" });
+            const internalOptions = getInternalOptions(socket);
+
+            internalOptions.WebSocket = FakeWebSocket;
+            socket.on("error", () => {});
+
+            expect(internalOptions.maxRetries).toBe(0);
+
+            socket.connect();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(instances).toHaveLength(1);
+
+            // Opening then closing unexpectedly must not trigger a reconnect attempt
+            instances[0]?.emit("open", {});
+            instances[0]?.emit("close", { code: 1006, reason: "abnormal" });
+            await vi.advanceTimersByTimeAsync(30_000);
+            expect(instances).toHaveLength(1);
+        });
+
+        it("does not retry on error even when reconnectAttempts is specified if client reconnect is false", async () => {
+            const { FakeWebSocket, instances } = createFakeWebSocketClass();
+            const client = new DeepgramClient({ apiKey: "secret", reconnect: false });
+            const socket = await client.listen.v1.createConnection({
+                model: "nova-3",
+                reconnectAttempts: 5,
+            });
+            const internalOptions = getInternalOptions(socket);
+
+            internalOptions.WebSocket = FakeWebSocket;
+            socket.on("error", () => {});
+
+            expect(internalOptions.maxRetries).toBe(0);
+
+            socket.connect();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(instances).toHaveLength(1);
+
+            instances[0]?.emit("error", { message: "boom" });
+            await vi.advanceTimersByTimeAsync(30_000);
+            expect(instances).toHaveLength(1);
+        });
+
+        it("still retries by default when reconnect is not disabled", async () => {
+            const { FakeWebSocket, instances } = createFakeWebSocketClass();
+            const client = new DeepgramClient({ apiKey: "secret" });
+            const socket = await client.listen.v1.createConnection({
+                model: "nova-3",
+                reconnectAttempts: 2,
+                connectionTimeoutInSeconds: 60,
+            });
+            const internalOptions = getInternalOptions(socket);
+
+            internalOptions.WebSocket = FakeWebSocket;
+            socket.on("error", () => {});
+
+            expect(internalOptions.maxRetries).toBe(2);
+
+            socket.connect();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(instances).toHaveLength(1);
+
+            instances[0]?.emit("close", { code: 1006, reason: "abnormal" });
+            await vi.advanceTimersByTimeAsync(10_000);
+            expect(instances).toHaveLength(2);
+
+            socket.close();
+        });
+    });
 });
 
 describe("generateUUID node crypto fallback", () => {
