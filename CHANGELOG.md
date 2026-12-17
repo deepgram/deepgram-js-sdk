@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.24.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.23.0...v5.24.0) (2026-12-17)
+
+
+### Features
+
+* **regen:** add per-word language to flux stt turn info ([#636](https://github.com/deepgram/deepgram-js-sdk/issues/636)) ([a7f4954](https://github.com/deepgram/deepgram-js-sdk/commit/a7f4954070a9c9e3eed3c918db82331b5d6eb1ae))
+* **regen:** add versioned flux stt model names and connected model_info ([#631](https://github.com/deepgram/deepgram-js-sdk/issues/631)) ([5069a72](https://github.com/deepgram/deepgram-js-sdk/commit/5069a720329054dc715efe5f3b84e16d759d090f))
+
 ## [5.23.0](https://github.com/deepgram/deepgram-js-sdk/compare/v5.22.0...v5.23.0) (2026-12-10)
 
 
