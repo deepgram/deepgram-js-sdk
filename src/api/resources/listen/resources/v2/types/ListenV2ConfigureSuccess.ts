@@ -13,7 +13,7 @@ export interface ListenV2ConfigureSuccess {
      */
     thresholds: ListenV2ConfigureSuccess.Thresholds;
     keyterms: Deepgram.ListenV2Keyterm;
-    /** The currently active language hints. Only applicable to the flux-general-multi model. */
+    /** The currently active language hints. Only applicable to Flux Multilingual models. */
     language_hints?: string[] | undefined;
     /** Whether numeral formatting is enabled for transcripts Flux STT sends after it processes the update. */
     numerals?: Deepgram.ListenV2ConfigureNumerals | undefined;

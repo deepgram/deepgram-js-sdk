@@ -76,6 +76,7 @@ audioStream.on("end", () => {
 
 - `ListenV2Model` exposes the bare names `flux-general-en` and `flux-general-multi`, plus versioned names that pin an exact model: `flux-general-en-v1.0`, `flux-general-en-v1.5`, `flux-general-multi-v1.0`, `flux-general-multi-v1.5`. The type stays open (`| string`).
 - Pass a bare name such as `flux-general-en` and Deepgram resolves it to a specific version, which is not necessarily the newest. Pass a versioned name such as `flux-general-en-v1.5` to pin one. Read `model_info` on the `Connected` message to see which version served the stream.
+- Flux STT Multilingual v1.5 (`flux-general-multi-v1.5`) supports far more languages than v1.0 (`flux-general-multi-v1.0`, 10 languages) and adds `language` to each word in `TurnInfo.words`. The field is optional: v1.0 and English models never send it, so check for `undefined`. Supported `language_hint` codes depend on the version. See https://developers.deepgram.com/docs/flux/language-prompting for the current language list.
 - Only the bare names and those exact versions are accepted. Shorter forms such as `flux-general-en-v1` are rejected with a `400`.
 - Versioned names return a `400` (`Requested model ... is not available`) until versioned Flux models are live on your deployment. On that `400`, retry with the bare name. Once versioned models are live, a bare-name connection reports a versioned name in `model_info[].name`; until then it reports the bare name. Use that to tell whether your deployment has them.
 

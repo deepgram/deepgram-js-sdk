@@ -13,8 +13,9 @@ export interface ListenV2Configure {
     keyterms?: Deepgram.ListenV2Keyterm | undefined;
     /**
      * Language hints to constrain and prioritize language detection.
-     * Only valid when the model is flux-general-multi. If this field is not supplied,
-     * the session will continue to use the currently configured value.
+     * Only valid on Flux Multilingual models (`flux-general-multi` and its
+     * versioned names). If this field is not supplied, the session will
+     * continue to use the currently configured value.
      */
     language_hints?: string[] | undefined;
     numerals?: Deepgram.ListenV2ConfigureNumerals | undefined;
