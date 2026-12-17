@@ -627,7 +627,15 @@ function stringifyHeaders(headers: Record<string, unknown>): Record<string, stri
 
 function buildWebSocketUrl(url: string, queryParams: Record<string, unknown>): string {
     const queryString = core.url.toQueryString(queryParams, { arrayFormat: "repeat" });
-    return queryString ? `${url}?${queryString}` : url;
+    if (!queryString) {
+        return url;
+    }
+
+    const hashIndex = url.indexOf("#");
+    const base = hashIndex === -1 ? url : url.slice(0, hashIndex);
+    const hash = hashIndex === -1 ? "" : url.slice(hashIndex);
+    const separator = base.includes("?") ? (base.endsWith("?") || base.endsWith("&") ? "" : "&") : "?";
+    return `${base}${separator}${queryString}${hash}`;
 }
 
 function toWebSocketUrl(url: string): string {
