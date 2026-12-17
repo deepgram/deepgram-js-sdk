@@ -38,12 +38,19 @@ async function transcribeWithBuffer() {
     }
 }
 
+async function fetchSampleAudio() {
+    const response = await fetch("https://dpgr.am/spacewalk.wav");
+    if (!response.ok) {
+        throw new Error(`Sample audio download failed (HTTP ${response.status})`);
+    }
+    return response;
+}
+
 // Example 3: Using ReadableStream
 async function transcribeWithReadableStream() {
-    const response = await fetch("https://dpgr.am/spacewalk.wav");
-    const stream = response.body;
-
     try {
+        const response = await fetchSampleAudio();
+        const stream = response.body;
         const data = await deepgramClient.listen.v1.media.transcribeFile(stream, {
             model: "nova-3",
         });
@@ -55,10 +62,9 @@ async function transcribeWithReadableStream() {
 
 // Example 4: Using Blob (browser)
 async function transcribeWithBlob() {
-    const response = await fetch("https://dpgr.am/spacewalk.wav");
-    const blob = await response.blob();
-
     try {
+        const response = await fetchSampleAudio();
+        const blob = await response.blob();
         const data = await deepgramClient.listen.v1.media.transcribeFile(blob, {
             model: "nova-3",
         });
@@ -84,10 +90,9 @@ async function transcribeWithFile(fileInput) {
 
 // Example 6: Using ArrayBuffer
 async function transcribeWithArrayBuffer() {
-    const response = await fetch("https://dpgr.am/spacewalk.wav");
-    const arrayBuffer = await response.arrayBuffer();
-
     try {
+        const response = await fetchSampleAudio();
+        const arrayBuffer = await response.arrayBuffer();
         const data = await deepgramClient.listen.v1.media.transcribeFile(arrayBuffer, {
             model: "nova-3",
         });
@@ -99,11 +104,10 @@ async function transcribeWithArrayBuffer() {
 
 // Example 7: Using Uint8Array
 async function transcribeWithUint8Array() {
-    const response = await fetch("https://dpgr.am/spacewalk.wav");
-    const arrayBuffer = await response.arrayBuffer();
-    const uint8Array = new Uint8Array(arrayBuffer);
-
     try {
+        const response = await fetchSampleAudio();
+        const arrayBuffer = await response.arrayBuffer();
+        const uint8Array = new Uint8Array(arrayBuffer);
         const data = await deepgramClient.listen.v1.media.transcribeFile(uint8Array, {
             model: "nova-3",
         });
