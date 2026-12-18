@@ -21,6 +21,7 @@ const isWebSocket = (w: any) => typeof w !== "undefined" && !!w && w.CLOSING ===
 
 const MAX_HANDSHAKE_REJECTION_BODY_LENGTH = 1000;
 const SENSITIVE_HANDSHAKE_HEADERS = new Set(["set-cookie"]);
+const textEncoder = new TextEncoder();
 
 type EmitterListener = (...args: unknown[]) => void;
 
@@ -233,7 +234,7 @@ export class ReconnectingWebSocket {
     get bufferedAmount(): number {
         const bytes = this._messageQueue.reduce((acc, message) => {
             if (typeof message === "string") {
-                acc += message.length; // not byte size
+                acc += textEncoder.encode(message).byteLength;
             } else if (message instanceof Blob) {
                 acc += message.size;
             } else {

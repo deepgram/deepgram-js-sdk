@@ -402,4 +402,14 @@ describe("ReconnectingWebSocket reconnect policy", () => {
             expect(onError).not.toHaveBeenCalled();
         });
     });
+
+    it("counts queued strings in UTF-8 bytes for bufferedAmount", () => {
+        socket = createSocket({ startClosed: true });
+
+        socket.send("é");
+        socket.send("😀");
+        socket.send(new Uint8Array(3));
+
+        expect(socket.bufferedAmount).toBe(2 + 4 + 3);
+    });
 });
