@@ -187,6 +187,115 @@ describe("transportFactory", () => {
     });
 });
 
+describe("waitForOpen with a custom transport", () => {
+    const connectors = {
+        "agent.v1": (client: DeepgramClient) => client.agent.v1.createConnection(),
+        "listen.v1": (client: DeepgramClient) => client.listen.v1.createConnection({ model: "nova-3" }),
+        "listen.v2": (client: DeepgramClient) => client.listen.v2.createConnection({ model: "flux-general-en" }),
+        "speak.v1": (client: DeepgramClient) => client.speak.v1.createConnection({ model: "aura-2-thalia-en" }),
+        "speak.v2": (client: DeepgramClient) => client.speak.v2.createConnection({ model: "flux-alexis-en" }),
+    };
+
+    function clientFor(transportFactory: DeepgramTransportFactory, reconnect?: boolean): DeepgramClient {
+        return new DeepgramClient({ apiKey: "test-api-key", transportFactory, reconnect });
+    }
+
+    it.each(Object.entries(connectors))("%s resolves once the transport opens", async (_service, createConnection) => {
+        const transport = new FakeTransport();
+        const socket = await createConnection(clientFor(() => transport));
+
+        socket.connect();
+        const opened = socket.waitForOpen();
+        await Promise.resolve();
+        transport.emitOpen();
+
+        await opened;
+        expect(socket.readyState).toBe(1);
+    });
+
+    it("resolves when the transport is already open", async () => {
+        const transport = new FakeTransport();
+        transport.emitOpen();
+        const socket = await connectors["listen.v1"](clientFor(() => transport));
+
+        socket.connect();
+        await Promise.resolve();
+
+        await socket.waitForOpen();
+        expect(socket.readyState).toBe(1);
+    });
+
+    it("rejects before connect() is called", async () => {
+        const socket = await connectors["listen.v1"](clientFor(() => new FakeTransport()));
+
+        await expect(socket.waitForOpen()).rejects.toThrow("closed before the connection was opened");
+    });
+
+    it("rejects with the error event when the transport factory fails", async () => {
+        const socket = await connectors["listen.v1"](clientFor(() => Promise.reject(new Error("no transport"))));
+
+        socket.connect();
+
+        await expect(socket.waitForOpen()).rejects.toMatchObject({ type: "error", message: "no transport" });
+    });
+
+    it("rejects when the transport closes before it opens", async () => {
+        const transport = new FakeTransport();
+        const socket = await connectors["listen.v1"](clientFor(() => transport));
+
+        socket.connect();
+        const opened = socket.waitForOpen();
+        await Promise.resolve();
+        transport.listeners.close?.({ code: 1011, reason: "upstream failure" });
+
+        await expect(opened).rejects.toThrow("closed before the connection was opened");
+    });
+
+    it("rejects when close() is called before the transport opens", async () => {
+        const socket = await connectors["listen.v1"](clientFor(() => new FakeTransport()));
+
+        socket.connect();
+        const opened = socket.waitForOpen();
+        await Promise.resolve();
+        socket.close();
+
+        await expect(opened).rejects.toThrow("closed before the connection was opened");
+    });
+
+    it("rejects when the abort signal fires before the transport opens", async () => {
+        const controller = new AbortController();
+        const client = clientFor(() => new FakeTransport());
+        const socket = await client.listen.v1.createConnection({ model: "nova-3", abortSignal: controller.signal });
+
+        socket.connect();
+        const opened = socket.waitForOpen();
+        await Promise.resolve();
+        controller.abort();
+
+        await expect(opened).rejects.toThrow("closed before the connection was opened");
+    });
+
+    it("keeps waiting while the wrapper retries a transport that closed", async () => {
+        const transports: FakeTransport[] = [];
+        const client = clientFor(() => {
+            const transport = new FakeTransport();
+            transports.push(transport);
+            return transport;
+        }, true);
+        const socket = await client.listen.v1.createConnection({ model: "nova-3", reconnectAttempts: 3 });
+
+        socket.connect();
+        const opened = socket.waitForOpen();
+        await Promise.resolve();
+        transports[0]?.listeners.close?.({ code: 1011, reason: "upstream failure" });
+        await Promise.resolve();
+        transports[1]?.emitOpen();
+
+        await opened;
+        expect(socket.readyState).toBe(1);
+    });
+});
+
 describe("reconnect flag", () => {
     it("defaults to true for native websocket clients", () => {
         const client = new DeepgramClient({ apiKey: "test-api-key" });
