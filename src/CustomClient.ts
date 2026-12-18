@@ -57,30 +57,37 @@ const WEBSOCKET_OPTION_KEYS = new Set([
 // so we detect the environment at runtime and use an opaque dynamic import in ESM
 // Node so bundlers cannot statically analyse and reject it.
 let NodeWebSocket: any;
-let _wsInitialized = false;
+let _wsInitializationPromise: Promise<void> | undefined;
 
 async function loadNodeWebSocket(): Promise<void> {
-    if (_wsInitialized) return;
-    _wsInitialized = true;
-    try {
-        if (typeof require !== "undefined") {
-            // CJS: require is injected as a module-scoped binding
-            // eslint-disable-next-line @typescript-eslint/no-require-imports
-            let ws = require("ws");
-            NodeWebSocket = ws.WebSocket || ws.default || ws;
-        } else if (typeof process !== "undefined" && process.versions?.node) {
-            // ESM Node: require is not defined. Wrap import() in new Function so
-            // bundlers (esbuild, webpack) cannot statically resolve or reject "ws".
-            // eslint-disable-next-line no-new-func
-            const dynamicImport = new Function("specifier", "return import(specifier)");
-            const ws = await dynamicImport("ws");
-            NodeWebSocket = ws.WebSocket || ws.default || ws;
-        }
-        // Browser: process.versions?.node is undefined → NodeWebSocket stays undefined
-    } catch {
-        // ws not available or failed to load
-        NodeWebSocket = undefined;
+    if (_wsInitializationPromise != null) {
+        return _wsInitializationPromise;
     }
+
+    const initialization = (async () => {
+        try {
+            if (typeof require !== "undefined") {
+                // CJS: require is injected as a module-scoped binding
+                // eslint-disable-next-line @typescript-eslint/no-require-imports
+                let ws = require("ws");
+                NodeWebSocket = ws.WebSocket || ws.default || ws;
+            } else if (typeof process !== "undefined" && process.versions?.node) {
+                // ESM Node: require is not defined. Wrap import() in new Function so
+                // bundlers (esbuild, webpack) cannot statically resolve or reject "ws".
+                // eslint-disable-next-line no-new-func
+                const dynamicImport = new Function("specifier", "return import(specifier)");
+                const ws = await dynamicImport("ws");
+                NodeWebSocket = ws.WebSocket || ws.default || ws;
+            }
+            // Browser: process.versions?.node is undefined → NodeWebSocket stays undefined
+        } catch {
+            // ws not available or failed to load
+            NodeWebSocket = undefined;
+        }
+    })();
+
+    _wsInitializationPromise = initialization;
+    return initialization;
 }
 
 // Helper function to generate UUID that works in both Node.js and browser
