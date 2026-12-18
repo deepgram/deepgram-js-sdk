@@ -247,7 +247,7 @@ describe("Socket async iteration", () => {
         await expect(pending).resolves.toEqual({ value: undefined, done: true });
     });
 
-    it("rejects iteration when the connection errors", async () => {
+    it("rejects the pending read only once when the connection errors", async () => {
         await new Promise<void>((resolve) => wsServer.close(() => resolve()));
 
         const socket = await makeClient().listen.v1.createConnection({
@@ -256,9 +256,11 @@ describe("Socket async iteration", () => {
         });
         openSockets.push(socket);
         const iterator = socket[Symbol.asyncIterator]();
+        const pending = iterator.next();
         socket.connect();
 
-        await expect(iterator.next()).rejects.toThrow();
+        await expect(pending).rejects.toThrow();
+        await expect(iterator.next()).resolves.toEqual({ value: undefined, done: true });
     });
 
     it("continues iteration after a recoverable reconnect", async () => {
@@ -401,6 +403,7 @@ describe("Socket async iteration", () => {
         await expect(first).resolves.toMatchObject({ done: false });
         await new Promise((resolve) => setTimeout(resolve, 50));
         await expect(iterator.next()).rejects.toThrow("Async iterator buffer overflow");
+        await expect(iterator.next()).resolves.toEqual({ value: undefined, done: true });
         await new Promise((resolve) => setTimeout(resolve, 50));
         expect(serverSawClose).toBe(true);
     });
