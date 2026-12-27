@@ -195,8 +195,11 @@ import { DeepgramClient } from "@deepgram/sdk";
 const client = new DeepgramClient();
 
 const response = await client.read.v1.text.analyze({
-  text: "Hello, world!",
+  body: { text: "Hello, world!" },
   language: "en",
+  sentiment: true,
+  topics: true,
+  intents: true,
 });
 ```
 
