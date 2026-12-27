@@ -457,7 +457,7 @@ const { result, error } = await deepgram.read.analyzeTextCallback(
 ```typescript
 // Analyze text
 const data = await deepgram.read.v1.text.analyze({
-  text: "Your text content here",
+  body: { text: "Your text content here" },
   language: "en",
   topics: true,
   intents: true,
@@ -467,7 +467,7 @@ const data = await deepgram.read.v1.text.analyze({
 
 // Analyze URL
 const data = await deepgram.read.v1.text.analyze({
-  url: "https://example.com/article",
+  body: { url: "https://example.com/article" },
   language: "en",
   topics: true,
   sentiment: true,
@@ -475,13 +475,13 @@ const data = await deepgram.read.v1.text.analyze({
 
 // With callback
 const data = await deepgram.read.v1.text.analyze({
-  text: "Your text content here",
+  body: { text: "Your text content here" },
   callback: "https://your-server.com/callback",
   topics: true,
 });
 ```
 
-> **Note:** In v5, both text and URL analysis use the same `analyze()` method. The SDK determines the analysis type based on whether you provide a `text` or `url` property.
+> **Note:** In v5, both text and URL analysis use the same `analyze()` method. The SDK determines the analysis type based on whether `body` contains a `text` or `url` property.
 
 ### Models V1
 
